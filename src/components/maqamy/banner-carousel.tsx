@@ -122,15 +122,20 @@ export function BannerCarousel({ banners, tone = "light" }: { banners: Banner[];
           </button>
         ) : null}
         {count > 1 ? (
-          <div className="absolute bottom-4 right-5 flex gap-1.5 sm:right-8">
-            {banners.map((banner, i) => (
+          <div className="absolute bottom-4 right-5 flex gap-2 sm:right-8">
+            {([
+              { label: "Previous slide", step: -1, path: "m15 18-6-6 6-6" },
+              { label: "Next slide", step: 1, path: "m9 18 6-6-6-6" },
+            ] as const).map(({ label, step, path }) => (
               <button
-                key={banner.id}
+                key={label}
                 type="button"
-                aria-label={`Show slide ${i + 1}`}
-                onClick={() => setIndex(i)}
-                className={`h-1 rounded-full transition-all duration-500 ${i === index % count ? "w-6 bg-brand-gold" : `w-2 ${dark ? "bg-brand-forest/30" : "bg-brand-cream/40"}`}`}
-              />
+                aria-label={label}
+                onClick={() => setIndex((value) => (value + step + count) % count)}
+                className={`flex h-9 w-9 items-center justify-center rounded-full backdrop-blur transition-all duration-300 ${dark ? "bg-brand-forest/10 text-brand-forest hover:bg-brand-forest/20" : "bg-brand-cream/15 text-brand-cream hover:bg-brand-cream/30"}`}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4"><path d={path} /></svg>
+              </button>
             ))}
           </div>
         ) : null}
