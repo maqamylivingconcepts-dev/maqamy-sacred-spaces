@@ -5,7 +5,7 @@ import { PrayerAppShell } from "@/components/maqamy/prayer-app-shell";
 import { useLang } from "@/lib/i18n";
 import { usePrayerWeek, useZone } from "@/lib/use-prayer-week";
 import {
-  HOLY_CITIES, PRAYER_LABELS, formatHijri, malaysiaDate, momentOf, nextPrayer, noonUTC3, type PrayerKey,
+  HOLY_CITIES, PRAYER_LABELS, formatHijri, malaysiaDate, momentOf, nextPrayer, type PrayerKey,
 } from "@/lib/waktu-solat";
 
 export const Route = createFileRoute("/waktu-solat")({
@@ -169,7 +169,6 @@ function WatchPage() {
             <div key={city.key} className="px-2 py-3">
               <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-brand-gold">{t(city.en, city.ms)}</p>
               <p className="mt-1 font-display text-lg text-brand-cream">{time12(now, "Asia/Riyadh")}</p>
-              <p className="text-[11px] text-brand-cream/65">Zohor {time12(noonUTC3(now, city.lng), "Asia/Riyadh")}</p>
             </div>
           ))}
         </div>
