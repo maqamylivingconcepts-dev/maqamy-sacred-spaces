@@ -17,9 +17,9 @@ const GOLD_PHRASES = [
 
 export const Route = createFileRoute("/story")({
   head: () => ({ meta: [
-    { title: "The MAQAMY Story — Designed for the Presence of the Heart" },
+    { title: "Ḥuḍūr al-Qalb — MAQAMY" },
     { name: "description", content: "Discover MAQAMY, a design house creating prayer spaces and furnishings that bring the heart into presence." },
-    { property: "og:title", content: "The MAQAMY Story — Designed for the Presence of the Heart" },
+    { property: "og:title", content: "Ḥuḍūr al-Qalb — MAQAMY" },
     { property: "og:description", content: "Contemporary Islamic living, inspired by Ḥuḍūr al-Qalb — the presence of the heart." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
@@ -37,13 +37,26 @@ function StoryPage() {
       <section className="grid min-h-[78svh] lg:grid-cols-2">
         <div className="flex flex-col justify-center px-5 py-20 sm:px-8 lg:pl-[max(3rem,calc((100vw-80rem)/2+3rem))] lg:pr-12">
           <p className="type-label text-xs font-semibold uppercase text-brand-gold">{t("A design house for the heart", "Rumah reka bentuk untuk hati")}</p>
-          <h1 className="type-heading mt-5 max-w-xl font-display text-3xl font-light leading-[1.1] sm:text-4xl">{t("The MAQAMY Story", "Kisah MAQAMY")}</h1>
-          <p className="type-body mt-8 max-w-lg font-display text-2xl italic leading-8 text-muted-foreground">{t("Designed for the presence of the heart.", "Direka untuk kehadiran hati.")}</p>
+          <h1 className="type-heading mt-5 max-w-xl font-display text-3xl font-light leading-[1.1] sm:text-4xl">Ḥuḍūr al-Qalb</h1>
+          <p className="type-body mt-8 max-w-lg font-display text-2xl italic leading-8 text-muted-foreground">{t("The presence of the heart.", "Kehadiran hati.")}</p>
         </div>
         <div className="min-h-[55svh] bg-brand-mist p-5 sm:p-8 lg:p-12">
           <SiteImg slot="story" alt="A complete MAQAMY prayer space" className="h-full w-full object-contain" />
         </div>
       </section>
+      {/* Core principle first: Ḥuḍūr al-Qalb drawn in calligraphy */}
+      <section className="bg-brand-forest px-5 py-24 text-brand-cream sm:px-8 lg:py-36">
+        <div className="mx-auto max-w-3xl text-center">
+          <p className="type-label text-[11px] font-semibold uppercase tracking-[0.3em] text-brand-gold-soft">{t("Our core principle", "Prinsip teras kami")}</p>
+          <DrawnArabic text="حضور القلب" className="mt-8 text-brand-gold-soft" />
+          <RevealText
+            text={t(brandStory[3]!.en, brandStory[3]!.ms)}
+            gold={GOLD_PHRASES}
+            className="type-storyBody mx-auto mt-14 text-lg leading-9 sm:text-2xl sm:leading-10"
+          />
+        </div>
+      </section>
+
       {/* Chapters I–III: words light up as you read */}
       <section className="overflow-x-clip px-5 py-24 sm:px-8 lg:py-36">
         <div className="mx-auto max-w-3xl space-y-24 lg:space-y-32">
@@ -62,25 +75,10 @@ function StoryPage() {
         </div>
       </section>
 
-      {/* Chapter IV: Ḥuḍūr al-Qalb drawn in calligraphy */}
-      <section className="bg-brand-forest px-5 py-24 text-brand-cream sm:px-8 lg:py-36">
-        <div className="mx-auto max-w-3xl text-center">
-          <p className="type-label text-[11px] font-semibold uppercase tracking-[0.3em] text-brand-gold-soft">{NUMERALS[3]} · {t("Our philosophy", "Falsafah kami")}</p>
-          <DrawnArabic text="حضور القلب" className="mt-8 text-brand-gold-soft" />
-          <h2 className="type-heading mt-2 font-display text-4xl font-light sm:text-5xl">Ḥuḍūr al-Qalb</h2>
-          <p className="mt-3 font-display text-lg italic text-brand-cream/70">{t("The presence of the heart.", "Kehadiran hati.")}</p>
-          <RevealText
-            text={t(brandStory[3]!.en, brandStory[3]!.ms)}
-            gold={GOLD_PHRASES}
-            className="type-storyBody mx-auto mt-14 text-lg leading-9 sm:text-2xl sm:leading-10"
-          />
-        </div>
-      </section>
-
-      {/* Chapter V */}
+      {/* Chapter IV */}
       <section className="px-5 py-24 sm:px-8 lg:py-36">
         <div className="mx-auto max-w-3xl">
-          <p className="font-display text-2xl italic text-brand-gold">{NUMERALS[4]}</p>
+          <p className="font-display text-2xl italic text-brand-gold">{NUMERALS[3]}</p>
           <RevealText
             text={t(brandStory[4]!.en, brandStory[4]!.ms)}
             gold={GOLD_PHRASES}
