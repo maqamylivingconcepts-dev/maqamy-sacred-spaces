@@ -58,7 +58,7 @@ export function SiteHeader({ itemCount = 0, userEmail, onSignOut, tone = "light"
       </div>
       <div className={`border-t ${borderClass}`}>
         <nav className="mx-auto hidden h-14 max-w-7xl items-center justify-center gap-12 text-xs font-semibold uppercase lg:flex">
-          <Link to="/story" activeProps={{ className: "text-brand-gold-soft" }}>{t("Our story", "Kisah kami")}</Link>
+          <Link to="/story" activeProps={{ className: "text-brand-gold-soft" }}>{t("Philosophy", "Falsafah")}</Link>
           <Link to="/collections" activeProps={{ className: "text-brand-gold-soft" }}>{t("Collections", "Koleksi")}</Link>
         </nav>
         <div className="flex h-11 items-center justify-between px-5 sm:px-8 lg:hidden">
@@ -76,7 +76,7 @@ export function SiteHeader({ itemCount = 0, userEmail, onSignOut, tone = "light"
       {open ? (
         <nav className={`border-t ${borderClass} ${light ? "bg-brand-forest" : "bg-brand-cream"} px-5 py-6 lg:hidden`}>
           <div className="flex flex-col text-sm font-semibold [&>a]:py-3">
-            <Link to="/story" onClick={() => setOpen(false)}>{t("Our story", "Kisah kami")}</Link>
+            <Link to="/story" onClick={() => setOpen(false)}>{t("Philosophy", "Falsafah")}</Link>
             <Link to="/collections" onClick={() => setOpen(false)}>{t("Collections", "Koleksi")}</Link>
             {userEmail ? <Link to="/orders" onClick={() => setOpen(false)}>{t("My orders", "Pesanan saya")}</Link> : null}
           </div>
@@ -96,7 +96,7 @@ export function SiteFooter() {
           <p className="type-footer mt-5 text-xs uppercase text-brand-cream/60">MAQAMY Living Concepts © 2026</p>
         </div>
         <div className="flex flex-wrap gap-6 text-sm text-brand-cream/70 [&>a]:-my-3 [&>a]:py-3">
-          <Link to="/story">{t("Our story", "Kisah kami")}</Link><Link to="/collections">{t("Collections", "Koleksi")}</Link><Link to="/cart">{t("Cart", "Troli")}</Link><Link to="/orders">{t("My orders", "Pesanan saya")}</Link><Link to="/privacy">{t("Privacy", "Privasi")}</Link>
+          <Link to="/story">{t("Philosophy", "Falsafah")}</Link><Link to="/collections">{t("Collections", "Koleksi")}</Link><Link to="/cart">{t("Cart", "Troli")}</Link><Link to="/orders">{t("My orders", "Pesanan saya")}</Link><Link to="/privacy">{t("Privacy", "Privasi")}</Link>
         </div>
       </div>
     </footer>

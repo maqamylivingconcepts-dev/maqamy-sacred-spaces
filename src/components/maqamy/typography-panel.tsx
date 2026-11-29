@@ -69,7 +69,7 @@ export function TypographyPanel() {
       <aside className="min-w-0 lg:sticky lg:top-6">
         <p className="mb-4 text-xs font-semibold uppercase text-muted-foreground">{device === "desktop" ? "Desktop" : "Mobile & tablet"} preview · {dirty ? "Unsaved" : "Saved"}</p>
         <div className={`typography-preview border border-border bg-card p-5 ${device === "mobile" ? "mx-auto max-w-[390px]" : "w-full"}`} style={typographyVariables(settings, device) as CSSProperties}>
-          <p className="preview-navigation border-b border-border pb-4">Our story · Collections · Cart</p>
+          <p className="preview-navigation border-b border-border pb-4">Philosophy · Collections · Cart</p>
           <p className="preview-label mt-6 text-brand-gold">MAQAMY LIVING CONCEPTS</p>
           <h3 className="preview-homeHeading mt-3 font-light">A Space for the Heart to Be Present.</h3>
           <p className="preview-homeQuote mt-4 text-muted-foreground">Devotion cannot be designed, but its essence can be invited and nurtured through thoughtful spaces.</p>
