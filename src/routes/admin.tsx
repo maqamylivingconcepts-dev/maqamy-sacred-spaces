@@ -16,7 +16,7 @@ import {
   deleteAdminBanner, listAdminBanners, setAdminAvailability, listAdminSiteAssets, saveAdminSiteAsset, resetAdminSiteAsset, saveAdminBanner, uploadAdminBanner, type AdminBanner,
   type AdminAccount, type AdminCustomer, type AdminInvoice, type AdminOrder, type AdminSession, type DeliveryMember,
 } from "@/lib/admin-api";
-import { brandAssets, formatRM } from "@/lib/maqamy-products";
+import { brandAssets, collectionDisplayName, formatRM } from "@/lib/maqamy-products";
 import { SITE_ASSET_SLOTS, refreshSiteAssets } from "@/lib/site-assets";
 import { ORDER_LABELS, ORDER_STATUSES, parseList, type OrderItem, type OrderStatus } from "@/lib/orders";
 
@@ -330,7 +330,7 @@ function ProductsPanel() {
         <div className="min-w-0">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold">{p.collection} · {p.package}</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold">{collectionDisplayName(p.collection)}{collectionDisplayName(p.collection) !== p.collection ? ` (${p.collection})` : ""} · {p.package}</p>
               <h3 className="mt-1 font-display text-2xl">{p.name}</h3>
               <p className="mt-1 text-sm text-muted-foreground">{formatRM(p.price)}{p.colours.length ? ` · ${p.colours.join(", ")}` : ""}{p.varieties.length ? ` · ${p.varieties.join(", ")}` : ""}</p>
             </div>

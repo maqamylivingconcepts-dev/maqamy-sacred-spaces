@@ -10,7 +10,7 @@ import { SiteFooter, SiteHeader } from "@/components/maqamy/site-chrome";
 import { Button } from "@/components/ui/button";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { StripeEmbeddedCheckout } from "@/components/StripeEmbeddedCheckout";
-import { formatRM } from "@/lib/maqamy-products";
+import { collectionDisplayName, formatRM } from "@/lib/maqamy-products";
 import { getStripeEnvironment } from "@/lib/stripe";
 import { useCart } from "@/lib/use-cart";
 import { requestCheckout } from "@/lib/checkout-api";
@@ -113,11 +113,11 @@ function CartPage() {
               <div className="space-y-4">
                 {cart.map((item) => (
                   <article key={item.id} className="grid gap-5 border border-brand-gold/25 bg-card p-5 shadow-gold sm:grid-cols-[1fr_auto] sm:items-center sm:p-7">
-                    <div><p className="type-label text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold">{t(`${item.package} edition`, `Edisi ${trWord(item.package, lang)}`)}</p><h2 className="type-heading mt-2 font-display text-4xl font-light">{item.collection}</h2><p className="mt-3 text-sm text-muted-foreground type-price">{formatRM(item.unit_price)} {item.package === "Bespoke" ? t("starting price", "harga permulaan") : t("per set", "setiap set")}</p></div>
+                    <div><p className="type-label text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold">{t(`${item.package} edition`, `Edisi ${trWord(item.package, lang)}`)}</p><h2 className="type-heading mt-2 font-display text-4xl font-light">{collectionDisplayName(item.collection)}</h2><p className="mt-3 text-sm text-muted-foreground type-price">{formatRM(item.unit_price)} {item.package === "Bespoke" ? t("starting price", "harga permulaan") : t("per set", "setiap set")}</p></div>
                     <div className="flex items-center justify-between gap-4 sm:justify-end">
                       <div className="flex items-center border border-brand-gold/25"><Button variant="ghost" size="icon" aria-label="Decrease quantity" onClick={() => void updateQuantity(item, item.quantity - 1)}><Minus /></Button><span className="type-body w-10 text-center text-sm font-bold">{item.quantity}</span><Button variant="ghost" size="icon" aria-label="Increase quantity" disabled={item.quantity >= 10} onClick={() => void updateQuantity(item, item.quantity + 1)}><Plus /></Button></div>
                       <p className="min-w-28 text-right font-bold type-price">{formatRM(item.unit_price * item.quantity)}{item.package === "Bespoke" ? "+" : ""}</p>
-                      <Button variant="ghost" size="icon" aria-label={`Remove ${item.collection} ${item.package}`} onClick={() => void removeItem(item.id)}><Trash2 /></Button>
+                      <Button variant="ghost" size="icon" aria-label={`Remove ${collectionDisplayName(item.collection)} ${item.package}`} onClick={() => void removeItem(item.id)}><Trash2 /></Button>
                     </div>
                   </article>
                 ))}

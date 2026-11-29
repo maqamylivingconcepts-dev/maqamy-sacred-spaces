@@ -3,6 +3,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
 import { z } from "zod";
 import { type CheckoutRequest } from "./checkout-policy";
+import { collectionDisplayName } from "./maqamy-products";
 
 const orderItemSchema = z.object({ collection: z.string().min(1).max(60), package: z.string().min(1).max(60), quantity: z.number().int().min(1).max(10), unit_price: z.number().int().nonnegative() });
 
@@ -86,7 +87,7 @@ export async function checkoutForOrder(data: CheckoutRequest, context: { supabas
         try {
           const productId = current
             ? (typeof current.product === "string" ? current.product : current.product.id)
-            : (await stripe.products.create({ name: `${item.collection} ${item.package} edition` })).id;
+            : (await stripe.products.create({ name: `${collectionDisplayName(item.collection)} ${item.package} edition` })).id;
           const price = await stripe.prices.create({
             product: productId,
             currency: "myr",

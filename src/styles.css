@@ -69,7 +69,7 @@
 
 :root {
   --radius: 0.5rem;
-  --background: oklch(0.972 0.014 82.2);
+  --background: oklch(0.957 0.008 73.7); /* #F4F0EB warm off-white */
   --foreground: oklch(0.201 0.029 151.1);
   --card: oklch(0.991 0.006 78.1);
   --card-foreground: oklch(0.201 0.029 151.1);
@@ -90,12 +90,12 @@
   --ring: oklch(0.654 0.115 82.5);
   --brand-forest: oklch(0.185 0.045 151.3);
   --brand-forest-soft: oklch(0.274 0.055 151.4);
-  --brand-cream: oklch(0.932 0.031 82.6);
+  --brand-cream: oklch(0.957 0.008 73.7); /* #F4F0EB warm off-white */
   --brand-cream-deep: oklch(0.82 0.04 82.1);
   --brand-gold: oklch(0.672 0.127 82.4);
   --brand-gold-soft: oklch(0.79 0.087 86.2);
   --brand-ink: oklch(0.152 0.018 145.2);
-  --brand-mist: oklch(0.964 0.009 93.2);
+  --brand-mist: oklch(0.93 0.013 75.4); /* #EDE7DF soft stone for alternate sections */
   --banner-title-foreground: oklch(1 0 0);
   --banner-title-outline: oklch(0.12 0 0);
   --highlight: oklch(0.238 0.061 150.8);
