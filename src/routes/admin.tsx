@@ -549,10 +549,10 @@ function BannersPanel() {
   if (!banners) return <Loading />;
   return <section>
     <div className="flex flex-wrap items-end justify-between gap-4">
-      <div><p className="text-xs font-semibold uppercase tracking-[0.3em] text-brand-gold">Home & collections carousel</p><h2 className="mt-2 font-display text-4xl font-light">{banners.length} banner{banners.length === 1 ? "" : "s"}</h2></div>
+      <div><p className="text-xs font-semibold uppercase tracking-[0.3em] text-brand-gold">Home page carousel</p><h2 className="mt-2 font-display text-4xl font-light">{banners.length} banner{banners.length === 1 ? "" : "s"}</h2></div>
       <Button variant="maqamy" onClick={() => { setAdding(true); setEditing(null); }}><Plus /> Add banner</Button>
     </div>
-    <p className="mt-4 max-w-xl text-sm leading-6 text-muted-foreground">Videos play automatically and slide away when they finish; pictures show for 5 seconds. The slides loop on the landing page and at the top of the collections page.</p>
+    <p className="mt-4 max-w-xl text-sm leading-6 text-muted-foreground">Videos play automatically and slide away when they finish; pictures show for 5 seconds. The slides loop at the top of the home page.</p>
 
     {adding || editing ? <BannerForm banner={editing} nextOrder={banners.length} onDone={async () => { setAdding(false); setEditing(null); await refresh(); }} onCancel={() => { setAdding(false); setEditing(null); }} /> : null}
 
