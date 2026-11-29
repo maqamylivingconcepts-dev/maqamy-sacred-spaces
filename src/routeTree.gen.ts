@@ -21,7 +21,6 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as StoryRouteImport } from './routes/story'
 import { Route as WaktuSolatRouteImport } from './routes/waktu-solat'
 import { Route as ApiPublicAdminRouteImport } from './routes/api/public/admin'
-import { Route as ApiPublicShopperVerifyRouteImport } from './routes/api/public/shopper-verify'
 import { Route as ApiPublicWaktuSolatRouteImport } from './routes/api/public/waktu-solat'
 import { Route as ApiPublicPaymentsCheckoutRouteImport } from './routes/api/public/payments/checkout'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
@@ -88,11 +87,6 @@ const ApiPublicAdminRoute = ApiPublicAdminRouteImport.update({
   path: '/api/public/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicShopperVerifyRoute = ApiPublicShopperVerifyRouteImport.update({
-  id: '/api/public/shopper-verify',
-  path: '/api/public/shopper-verify',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiPublicWaktuSolatRoute = ApiPublicWaktuSolatRouteImport.update({
   id: '/api/public/waktu-solat',
   path: '/api/public/waktu-solat',
@@ -134,7 +128,6 @@ export interface FileRoutesByFullPath {
   '/story': typeof StoryRoute
   '/waktu-solat': typeof WaktuSolatRoute
   '/api/public/admin': typeof ApiPublicAdminRoute
-  '/api/public/shopper-verify': typeof ApiPublicShopperVerifyRoute
   '/api/public/waktu-solat': typeof ApiPublicWaktuSolatRoute
   '/api/public/payments/checkout': typeof ApiPublicPaymentsCheckoutRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -154,7 +147,6 @@ export interface FileRoutesByTo {
   '/story': typeof StoryRoute
   '/waktu-solat': typeof WaktuSolatRoute
   '/api/public/admin': typeof ApiPublicAdminRoute
-  '/api/public/shopper-verify': typeof ApiPublicShopperVerifyRoute
   '/api/public/waktu-solat': typeof ApiPublicWaktuSolatRoute
   '/api/public/payments/checkout': typeof ApiPublicPaymentsCheckoutRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -175,7 +167,6 @@ export interface FileRoutesById {
   '/story': typeof StoryRoute
   '/waktu-solat': typeof WaktuSolatRoute
   '/api/public/admin': typeof ApiPublicAdminRoute
-  '/api/public/shopper-verify': typeof ApiPublicShopperVerifyRoute
   '/api/public/waktu-solat': typeof ApiPublicWaktuSolatRoute
   '/api/public/payments/checkout': typeof ApiPublicPaymentsCheckoutRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -197,7 +188,6 @@ export interface FileRouteTypes {
     | '/story'
     | '/waktu-solat'
     | '/api/public/admin'
-    | '/api/public/shopper-verify'
     | '/api/public/waktu-solat'
     | '/api/public/payments/checkout'
     | '/api/public/payments/webhook'
@@ -217,7 +207,6 @@ export interface FileRouteTypes {
     | '/story'
     | '/waktu-solat'
     | '/api/public/admin'
-    | '/api/public/shopper-verify'
     | '/api/public/waktu-solat'
     | '/api/public/payments/checkout'
     | '/api/public/payments/webhook'
@@ -237,7 +226,6 @@ export interface FileRouteTypes {
     | '/story'
     | '/waktu-solat'
     | '/api/public/admin'
-    | '/api/public/shopper-verify'
     | '/api/public/waktu-solat'
     | '/api/public/payments/checkout'
     | '/api/public/payments/webhook'
@@ -258,7 +246,6 @@ export interface RootRouteChildren {
   StoryRoute: typeof StoryRoute
   WaktuSolatRoute: typeof WaktuSolatRoute
   ApiPublicAdminRoute: typeof ApiPublicAdminRoute
-  ApiPublicShopperVerifyRoute: typeof ApiPublicShopperVerifyRoute
   ApiPublicWaktuSolatRoute: typeof ApiPublicWaktuSolatRoute
   ApiPublicPaymentsCheckoutRoute: typeof ApiPublicPaymentsCheckoutRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
@@ -352,13 +339,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAdminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/shopper-verify': {
-      id: '/api/public/shopper-verify'
-      path: '/api/public/shopper-verify'
-      fullPath: '/api/public/shopper-verify'
-      preLoaderRoute: typeof ApiPublicShopperVerifyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/waktu-solat': {
       id: '/api/public/waktu-solat'
       path: '/api/public/waktu-solat'
@@ -410,7 +390,6 @@ const rootRouteChildren: RootRouteChildren = {
   StoryRoute: StoryRoute,
   WaktuSolatRoute: WaktuSolatRoute,
   ApiPublicAdminRoute: ApiPublicAdminRoute,
-  ApiPublicShopperVerifyRoute: ApiPublicShopperVerifyRoute,
   ApiPublicWaktuSolatRoute: ApiPublicWaktuSolatRoute,
   ApiPublicPaymentsCheckoutRoute: ApiPublicPaymentsCheckoutRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
