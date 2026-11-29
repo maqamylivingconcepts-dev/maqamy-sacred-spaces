@@ -7,9 +7,9 @@ import { useLang } from "@/lib/i18n";
 export const Route = createFileRoute("/taalim")({
   head: () => ({ meta: [
     { title: "Taalim — MAQAMY" },
-    { name: "description", content: "Taalim by MAQAMY: a space for learning about prayer, presence and the home. Coming soon." },
+    { name: "description", content: "Taalim by MAQAMY: our mission and commitment to contribute to education. Coming soon." },
     { property: "og:title", content: "Taalim — MAQAMY" },
-    { property: "og:description", content: "A space for learning about prayer, presence and the home. Coming soon." },
+    { property: "og:description", content: "Our mission and commitment to contribute to education. Coming soon." },
   ] }),
   component: TaalimPage,
 });
@@ -33,8 +33,8 @@ function TaalimPage() {
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1"><rect x="5" y="5" width="14" height="14" /><rect x="5" y="5" width="14" height="14" transform="rotate(45 12 12)" /></svg>
             <span className="h-px w-14 bg-current opacity-50" />
           </div>
-          <p className="type-body mx-auto mt-8 max-w-md text-base leading-7 text-brand-forest/70">
-            {t("A space for learning: reflections on prayer, presence and the home.", "Ruang untuk belajar: renungan tentang solat, kehadiran hati dan rumah.")}
+          <p className="type-body mx-auto mt-8 max-w-lg text-base leading-7 text-brand-forest/70">
+            {t("Our mission is to give back through education. Through Taalim, MAQAMY is committed to supporting learning that nurtures knowledge, faith and character for the next generation.", "Misi kami adalah untuk memberi kembali melalui pendidikan. Melalui Taalim, MAQAMY komited menyokong pembelajaran yang memupuk ilmu, iman dan akhlak untuk generasi akan datang.")}
           </p>
         </div>
       </section>
