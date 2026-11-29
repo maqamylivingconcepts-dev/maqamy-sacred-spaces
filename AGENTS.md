@@ -10,7 +10,8 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
-- Shopper confirmation is a local click-only convenience gate, not bot-proof authentication; signup and order creation must not depend on AI requests or challenge proofs.
+- Shopper confirmation is a local click-only convenience gate shown at sign-up only, not bot-proof authentication; signup and order creation must not depend on AI requests or challenge proofs.
+- Sign-up asks only for name, email and password; checkout collects and saves phone and delivery address to the customer's profile before `place_order`, which snapshots them onto the order.
 - Typography may use the existing public read-only settings policy when an older hosted admin service lacks its read action; all settings writes remain owner-authorized on the hosted admin endpoint.
 - Enforce admin permissions centrally on the server and resolve staff UUID/team on every request; deleted/recreated usernames must not revive old tokens.
 - Bind Stripe checkout and webhook updates to the authenticated customer's immutable order snapshot, session ID and environment; never let browser metadata or cart prices establish payment ownership.

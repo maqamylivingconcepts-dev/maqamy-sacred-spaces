@@ -13,11 +13,11 @@ import { useEffect, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
-import { LanguagePicker } from "@/components/maqamy/language-picker";
 import { SocialDock } from "@/components/maqamy/social-dock";
 import { TypographyProvider } from "@/components/maqamy/typography-provider";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { initLang } from "@/lib/i18n";
 
 function NotFoundComponent() {
   return (
@@ -109,6 +109,8 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
+        {/* Returning visitors skip the home page's opening logo screen without a flash. */}
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('maqamy-intro-seen')==='1')document.documentElement.setAttribute('data-intro-seen','')}catch(e){}" }} />
         <HeadContent />
       </head>
       <body>
@@ -122,13 +124,14 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterPath();
+  // Pick the visitor's language (saved choice or device language) once on load.
+  useEffect(() => { initLang(); }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
       <div key={pathname} className="animate-page-in">
         {pathname.startsWith("/admin") ? <Outlet /> : <TypographyProvider><Outlet /></TypographyProvider>}
       </div>
-      {pathname.startsWith("/admin") ? null : <LanguagePicker />}
       {pathname.startsWith("/admin") || pathname === "/qiblah" || pathname === "/waktu-solat" ? null : <SocialDock />}
       <Toaster richColors position="top-center" />
     </QueryClientProvider>

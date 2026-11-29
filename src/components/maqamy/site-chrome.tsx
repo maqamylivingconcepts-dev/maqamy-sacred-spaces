@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { LogOut, Menu, ShoppingBag, UserRound, X } from "lucide-react";
+import { LogOut, Menu, Package, ShoppingBag, UserRound, X } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,10 @@ export function SiteHeader({ itemCount = 0, userEmail, onSignOut, tone = "light"
           <Button variant="ghost" size="icon" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((value) => !value)} className={`${textClass} lg:hidden`}>{open ? <X /> : <Menu />}</Button>
           <div className="hidden lg:block"><LanguageToggle /></div>
           {userEmail ? (
-            <Button variant="ghost" size="sm" onClick={onSignOut} className={`hidden lg:inline-flex ${textClass}`}><LogOut /> {t("Sign out", "Log keluar")}</Button>
+            <>
+              <Button asChild variant="ghost" size="sm" className={`hidden lg:inline-flex ${textClass}`}><Link to="/orders"><Package /> {t("My orders", "Pesanan saya")}</Link></Button>
+              <Button variant="ghost" size="sm" onClick={onSignOut} className={`hidden lg:inline-flex ${textClass}`}><LogOut /> {t("Sign out", "Log keluar")}</Button>
+            </>
           ) : (
             <Button asChild variant="ghost" size="sm" className={`hidden lg:inline-flex ${textClass}`}><Link to="/auth" search={{ redirect: "/collections" }}><UserRound /> {t("Account", "Akaun")}</Link></Button>
           )}
@@ -57,14 +60,14 @@ export function SiteHeader({ itemCount = 0, userEmail, onSignOut, tone = "light"
         <nav className="mx-auto hidden h-14 max-w-7xl items-center justify-center gap-12 text-xs font-semibold uppercase lg:flex">
           <Link to="/story" activeProps={{ className: "text-brand-gold-soft" }}>{t("Our story", "Kisah kami")}</Link>
           <Link to="/collections" activeProps={{ className: "text-brand-gold-soft" }}>{t("Collections", "Koleksi")}</Link>
-          <Link to="/cart" activeProps={{ className: "text-brand-gold-soft" }}>{t("Cart", "Troli")}</Link>
-          <Link to="/orders" activeProps={{ className: "text-brand-gold-soft" }}>{t("My orders", "Pesanan saya")}</Link>
-          <Link to="/privacy" activeProps={{ className: "text-brand-gold-soft" }}>{t("Privacy", "Privasi")}</Link>
         </nav>
         <div className="flex h-11 items-center justify-between px-5 sm:px-8 lg:hidden">
           <LanguageToggle />
           {userEmail ? (
-            <Button variant="ghost" size="sm" onClick={onSignOut} className={textClass}><LogOut /> {t("Sign out", "Log keluar")}</Button>
+            <div className="flex items-center">
+              <Button asChild variant="ghost" size="sm" className={textClass}><Link to="/orders"><Package /> {t("My orders", "Pesanan saya")}</Link></Button>
+              <Button variant="ghost" size="sm" onClick={onSignOut} className={textClass}><LogOut /> {t("Sign out", "Log keluar")}</Button>
+            </div>
           ) : (
             <Button asChild variant="ghost" size="sm" className={textClass}><Link to="/auth" search={{ redirect: "/collections" }}><UserRound /> {t("Account", "Akaun")}</Link></Button>
           )}
@@ -75,9 +78,7 @@ export function SiteHeader({ itemCount = 0, userEmail, onSignOut, tone = "light"
           <div className="flex flex-col text-sm font-semibold [&>a]:py-3">
             <Link to="/story" onClick={() => setOpen(false)}>{t("Our story", "Kisah kami")}</Link>
             <Link to="/collections" onClick={() => setOpen(false)}>{t("Collections", "Koleksi")}</Link>
-            <Link to="/cart" onClick={() => setOpen(false)}>{t("Cart", "Troli")}</Link>
-            <Link to="/orders" onClick={() => setOpen(false)}>{t("My orders", "Pesanan saya")}</Link>
-            <Link to="/privacy" onClick={() => setOpen(false)}>{t("Privacy policy", "Dasar privasi")}</Link>
+            {userEmail ? <Link to="/orders" onClick={() => setOpen(false)}>{t("My orders", "Pesanan saya")}</Link> : null}
           </div>
         </nav>
       ) : null}

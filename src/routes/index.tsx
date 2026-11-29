@@ -21,6 +21,9 @@ export const Route = createFileRoute("/")({
   component: IntroductionPage,
 });
 
+/** Remembered on the device once the opening screen has been shown. */
+const INTRO_KEY = "maqamy-intro-seen";
+
 function IntroductionPage() {
   const [opening, setOpening] = useState(true);
   const navigate = useNavigate();
@@ -29,7 +32,11 @@ function IntroductionPage() {
   const { itemCount, userEmail, signOut } = useCart();
   const { t } = useLang();
   const banners = useBanners();
+  // The opening logo screen shows on a visitor's first visit only.
   useEffect(() => {
+    let seen = false;
+    try { seen = window.localStorage.getItem(INTRO_KEY) === "1"; window.localStorage.setItem(INTRO_KEY, "1"); } catch { /* storage unavailable */ }
+    if (seen) { setOpening(false); return; }
     const timer = window.setTimeout(() => setOpening(false), 1800);
     return () => window.clearTimeout(timer);
   }, []);
@@ -45,19 +52,20 @@ function IntroductionPage() {
     tapTimer.current = window.setTimeout(() => { tapCount.current = 0; }, 900);
   };
 
-  if (opening) return (
-    <main className="fixed inset-0 z-50 flex min-h-screen items-center justify-center bg-brand-forest text-brand-cream">
+  const intro = opening ? (
+    <div className="maqamy-intro fixed left-0 top-0 z-50 flex h-svh w-full items-center justify-center bg-brand-forest text-brand-cream">
       <Button variant="ghost" size="sm" onClick={() => setOpening(false)} className="absolute right-5 top-5 text-brand-cream"><X /> {t("Skip", "Langkau")}</Button>
       <div className="text-center">
         <Button variant="ghost" className="h-auto p-2" aria-label="MAQAMY Living Concepts" onClick={handleLogoTap}><SiteImg slot="logo" alt="MAQAMY Living Concepts" className="mx-auto w-60 brightness-0 invert sm:w-80" /></Button>
         <div className="mx-auto mt-10 h-12 w-1 animate-spin-bar bg-brand-gold" aria-hidden="true" />
         <p className="type-label mt-10 text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold-soft">{t("A place to return", "Tempat untuk kembali")}</p>
       </div>
-    </main>
-  );
+    </div>
+  ) : null;
 
   return (
     <main className="bg-brand-forest text-brand-cream">
+      {intro}
       <div className="bg-brand-cream"><SiteHeader tone="dark" itemCount={itemCount} userEmail={userEmail} onSignOut={signOut} /></div>
       <BannerCarousel banners={banners} />
       <section className="maqamy-introduction relative overflow-hidden">

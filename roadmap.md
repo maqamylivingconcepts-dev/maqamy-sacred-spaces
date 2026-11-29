@@ -1,5 +1,14 @@
 # MAQAMY rebuild
 
+## Simplify the website
+- [x] Opening logo screen on first visit only
+- [x] Detect the phone's language instead of a language pop-up
+- [x] Menu: Our story · Collections; My orders under Account; Privacy in the footer
+- [x] Shopper check at sign-up only (removed from payment)
+- [x] Sign-up asks for name, email, password; phone and address at checkout
+- [x] Banner carousel on the home page only
+- [x] Retired the old story proposal, the AI shopper-check code and the unused teaser video
+
 ## Prayer times & Qiblah
 - [x] Phone button shows Prayer times and Qiblah at the top of the column, above WhatsApp
 - [x] /waktu-solat: official zone times, live clock, Hijri date, next-prayer countdown, zone picker and location

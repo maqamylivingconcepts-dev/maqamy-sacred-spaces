@@ -4,23 +4,28 @@ export type Lang = "en" | "ms";
 const KEY = "maqamy-lang";
 
 let current: Lang = "en";
-let chosen = false;
 const listeners = new Set<() => void>();
 
 function emit() { listeners.forEach((fn) => fn()); }
 function subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; }
 
+/**
+ * Use the visitor's saved choice, or else their device language (Malay → BM,
+ * anything else → English). There is no language pop-up; the EN/BM switch in
+ * the header changes it at any time.
+ */
 export function initLang() {
   if (typeof window === "undefined") return;
-  const saved = window.localStorage.getItem(KEY);
-  if (saved === "en" || saved === "ms") { current = saved; chosen = true; }
+  let saved: string | null = null;
+  try { saved = window.localStorage.getItem(KEY); } catch { /* storage unavailable */ }
+  if (saved === "en" || saved === "ms") current = saved;
+  else current = (navigator.languages ?? [navigator.language]).some((l) => /^ms\b|^ms-/i.test(l)) ? "ms" : "en";
   document.documentElement.lang = current;
   emit();
 }
 
 export function setLang(lang: Lang) {
   current = lang;
-  chosen = true;
   try { window.localStorage.setItem(KEY, lang); } catch { /* ignore */ }
   document.documentElement.lang = lang;
   emit();
@@ -35,12 +40,6 @@ export function useLang() {
   return { lang, t, setLang };
 }
 
-export function useLangChosen() {
-  const [ready, setReady] = useState(false);
-  const isChosen = useSyncExternalStore(subscribe, () => chosen, () => true);
-  useEffect(() => { initLang(); setReady(true); }, []);
-  return ready ? isChosen : true;
-}
 
 /** Malay copy for the fixed collections. */
 export const msCollections: Record<string, { subtitle: string; quote: string; story: string; details: string[]; collection: string[] }> = {
