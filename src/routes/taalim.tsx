@@ -1,8 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
 
 import { SiteFooter, SiteHeader } from "@/components/maqamy/site-chrome";
-import { Button } from "@/components/ui/button";
 import { useCart } from "@/lib/use-cart";
 import { useLang } from "@/lib/i18n";
 
@@ -38,9 +36,6 @@ function TaalimPage() {
           <p className="type-body mx-auto mt-8 max-w-md text-base leading-7 text-brand-forest/70">
             {t("A space for learning: reflections on prayer, presence and the home.", "Ruang untuk belajar: renungan tentang solat, kehadiran hati dan rumah.")}
           </p>
-          <Button asChild variant="gold" size="lg" className="group mt-10 rounded-none">
-            <Link to="/collections">{t("Explore Collections", "Terokai Koleksi")} <ArrowRight className="transition-transform group-hover:translate-x-1" /></Link>
-          </Button>
         </div>
       </section>
       <SiteFooter />
