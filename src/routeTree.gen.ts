@@ -19,6 +19,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as QiblahRouteImport } from './routes/qiblah'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as StoryRouteImport } from './routes/story'
+import { Route as TaalimRouteImport } from './routes/taalim'
 import { Route as WaktuSolatRouteImport } from './routes/waktu-solat'
 import { Route as ApiPublicAdminRouteImport } from './routes/api/public/admin'
 import { Route as ApiPublicWaktuSolatRouteImport } from './routes/api/public/waktu-solat'
@@ -77,6 +78,11 @@ const StoryRoute = StoryRouteImport.update({
   path: '/story',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TaalimRoute = TaalimRouteImport.update({
+  id: '/taalim',
+  path: '/taalim',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WaktuSolatRoute = WaktuSolatRouteImport.update({
   id: '/waktu-solat',
   path: '/waktu-solat',
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/qiblah': typeof QiblahRoute
   '/reset-password': typeof ResetPasswordRoute
   '/story': typeof StoryRoute
+  '/taalim': typeof TaalimRoute
   '/waktu-solat': typeof WaktuSolatRoute
   '/api/public/admin': typeof ApiPublicAdminRoute
   '/api/public/waktu-solat': typeof ApiPublicWaktuSolatRoute
@@ -145,6 +152,7 @@ export interface FileRoutesByTo {
   '/qiblah': typeof QiblahRoute
   '/reset-password': typeof ResetPasswordRoute
   '/story': typeof StoryRoute
+  '/taalim': typeof TaalimRoute
   '/waktu-solat': typeof WaktuSolatRoute
   '/api/public/admin': typeof ApiPublicAdminRoute
   '/api/public/waktu-solat': typeof ApiPublicWaktuSolatRoute
@@ -165,6 +173,7 @@ export interface FileRoutesById {
   '/qiblah': typeof QiblahRoute
   '/reset-password': typeof ResetPasswordRoute
   '/story': typeof StoryRoute
+  '/taalim': typeof TaalimRoute
   '/waktu-solat': typeof WaktuSolatRoute
   '/api/public/admin': typeof ApiPublicAdminRoute
   '/api/public/waktu-solat': typeof ApiPublicWaktuSolatRoute
@@ -186,6 +195,7 @@ export interface FileRouteTypes {
     | '/qiblah'
     | '/reset-password'
     | '/story'
+    | '/taalim'
     | '/waktu-solat'
     | '/api/public/admin'
     | '/api/public/waktu-solat'
@@ -205,6 +215,7 @@ export interface FileRouteTypes {
     | '/qiblah'
     | '/reset-password'
     | '/story'
+    | '/taalim'
     | '/waktu-solat'
     | '/api/public/admin'
     | '/api/public/waktu-solat'
@@ -224,6 +235,7 @@ export interface FileRouteTypes {
     | '/qiblah'
     | '/reset-password'
     | '/story'
+    | '/taalim'
     | '/waktu-solat'
     | '/api/public/admin'
     | '/api/public/waktu-solat'
@@ -244,6 +256,7 @@ export interface RootRouteChildren {
   QiblahRoute: typeof QiblahRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   StoryRoute: typeof StoryRoute
+  TaalimRoute: typeof TaalimRoute
   WaktuSolatRoute: typeof WaktuSolatRoute
   ApiPublicAdminRoute: typeof ApiPublicAdminRoute
   ApiPublicWaktuSolatRoute: typeof ApiPublicWaktuSolatRoute
@@ -325,6 +338,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StoryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/taalim': {
+      id: '/taalim'
+      path: '/taalim'
+      fullPath: '/taalim'
+      preLoaderRoute: typeof TaalimRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/waktu-solat': {
       id: '/waktu-solat'
       path: '/waktu-solat'
@@ -388,6 +408,7 @@ const rootRouteChildren: RootRouteChildren = {
   QiblahRoute: QiblahRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   StoryRoute: StoryRoute,
+  TaalimRoute: TaalimRoute,
   WaktuSolatRoute: WaktuSolatRoute,
   ApiPublicAdminRoute: ApiPublicAdminRoute,
   ApiPublicWaktuSolatRoute: ApiPublicWaktuSolatRoute,
