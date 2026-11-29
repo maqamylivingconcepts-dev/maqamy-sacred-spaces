@@ -76,9 +76,20 @@ function IntroductionPage() {
           <h1 className="type-homeHeading maqamy-arrival mt-4 max-w-4xl text-balance font-display text-3xl font-light leading-[1.15] sm:text-4xl lg:text-5xl">{t("A Space for the Heart", "Ruang untuk Hati")}<br /><span className="italic text-brand-gold-soft">{t("to Be Present.", "Hadir.")}</span></h1>
           <div className="maqamy-arrival-late mt-6 flex w-full flex-col items-center gap-5 lg:mt-7">
             <p className="type-homeQuote max-w-md text-xs leading-6 text-brand-cream/90 sm:text-sm">{t("Devotion cannot be designed, but its essence can be invited and nurtured through thoughtful spaces.", "Pengabdian tidak boleh direka, namun intipatinya dapat diundang dan dipupuk melalui ruang yang dirancang dengan teliti.")}</p>
-            <div className="grid w-full max-w-xl gap-3 sm:grid-cols-2">
-              <Button asChild variant="gold" size="lg" className="group rounded-none"><Link to="/collections">{t("View collections", "Lihat koleksi")} <ArrowRight className="transition-transform group-hover:translate-x-1" /></Link></Button>
-              <Button asChild variant="cream" size="lg" className="group rounded-none"><Link to="/story">{t("Discover our intention", "Kenali niat kami")} <ArrowRight className="transition-transform group-hover:translate-x-1" /></Link></Button>
+            <div className="mt-2 flex flex-col items-center gap-6 sm:flex-row sm:gap-14">
+              {([
+                { to: "/collections", label: t("Explore Collections", "Terokai Koleksi") },
+                { to: "/story", label: t("Our Philosophy", "Falsafah Kami") },
+              ] as const).map((link) => (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  className="group inline-flex items-center gap-4 border-b border-brand-cream/60 pb-2 text-xs font-semibold uppercase tracking-[0.28em] text-brand-cream transition-colors hover:border-brand-gold-soft hover:text-brand-gold-soft sm:text-[13px]"
+                >
+                  {link.label}
+                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" strokeWidth={1.5} />
+                </Link>
+              ))}
             </div>
           </div>
         </div>

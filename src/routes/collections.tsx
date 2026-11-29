@@ -103,7 +103,7 @@ function CollectionsPage() {
           <section className="px-5 pb-10 pt-10 sm:px-8 lg:px-12 lg:pb-14 lg:pt-14">
             <div className="mx-auto max-w-3xl text-center">
               <p className="type-label text-[10px] font-semibold uppercase tracking-[0.5em] text-brand-gold">Niizam · Zahraa</p>
-              <h1 className="type-heading mt-4 font-display text-3xl font-light italic leading-[1.1] sm:text-4xl">{t("Order and radiance", "Keteraturan dan sinar")}</h1>
+              <h1 className="type-heading mt-4 font-display text-3xl font-light italic leading-[1.1] sm:text-4xl">{t("Order and Radiance", "Keteraturan dan Sinar")}</h1>
               <p className="type-body mx-auto mt-4 max-w-md text-xs leading-6 text-muted-foreground">
                 {t("Two prayer spaces for the home. One composed in quiet harmony, one blooming with light.", "Dua ruang solat untuk rumah. Satu tersusun dalam harmoni yang tenang, satu mekar dengan cahaya.")}
               </p>
