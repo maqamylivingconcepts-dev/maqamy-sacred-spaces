@@ -1,5 +1,10 @@
 # MAQAMY rebuild
 
+## Niizam & Zahraa
+- [x] Customer-facing names Niizam (was Noor) and Zahraa (was Janna) with new bilingual copy; internal codes unchanged
+- [x] Collections heading "Order and radiance"; site background #F4F0EB
+- [ ] Owner: rename the six products in Admin → Products and the Stripe products
+
 ## Simplify the website
 - [x] Opening logo screen on first visit only
 - [x] Detect the phone's language instead of a language pop-up
