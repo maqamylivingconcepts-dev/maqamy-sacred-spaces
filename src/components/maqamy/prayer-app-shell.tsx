@@ -3,6 +3,7 @@ import { LocateFixed, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { LanguageToggle } from "@/components/maqamy/language-picker";
 import { useLang } from "@/lib/i18n";
 import { QIBLAH_ENABLED, ZONES, inMalaysia, nearestZone, zoneByCode } from "@/lib/waktu-solat";
 
@@ -41,7 +42,7 @@ export function PrayerAppShell({ active, zone, onZone, children }: {
   onZone: (code: string) => void;
   children: ReactNode;
 }) {
-  const { lang, t, setLang } = useLang();
+  const { t } = useLang();
   const [picker, setPicker] = useState(false);
   const [locating, setLocating] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -72,11 +73,7 @@ export function PrayerAppShell({ active, zone, onZone, children }: {
           <img src="/maqamy-logo.png" alt="MAQAMY" className="h-auto w-full brightness-0 invert" />
         </Link>
         <div className="flex items-center gap-4">
-          <div className="flex rounded-full border border-brand-gold/50 p-0.5 text-[11px] font-semibold" role="group" aria-label="Language">
-            {(["ms", "en"] as const).map((l) => (
-              <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l} className={`rounded-full px-3 py-1.5 ${lang === l ? "bg-brand-gold text-brand-forest" : "text-brand-cream/70"}`}>{l === "ms" ? "BM" : "EN"}</button>
-            ))}
-          </div>
+          <LanguageToggle className="text-brand-cream" />
           <button type="button" onClick={() => setPicker(true)} className="text-right">
             <span className="block text-[9px] font-semibold uppercase tracking-[0.25em] text-brand-gold">{t("Location", "Lokasi")}</span>
             <span className="block max-w-36 truncate font-display text-sm text-brand-cream">{zoneShortName(zone)}</span>
