@@ -6,7 +6,7 @@
 - [ ] Owner: rename the six products in Admin → Products and the Stripe products
 
 ## Simplify the website
-- [x] Opening logo screen on first visit only
+- [x] Opening logo screen on first visit only (later restored to every visit at the owner's request)
 - [x] Detect the phone's language instead of a language pop-up
 - [x] Menu: Our story · Collections; My orders under Account; Privacy in the footer
 - [x] Shopper check at sign-up only (removed from payment)

@@ -109,8 +109,6 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
-        {/* Returning visitors skip the home page's opening logo screen without a flash. */}
-        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('maqamy-intro-seen')==='1')document.documentElement.setAttribute('data-intro-seen','')}catch(e){}" }} />
         <HeadContent />
       </head>
       <body>

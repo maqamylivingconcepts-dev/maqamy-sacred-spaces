@@ -21,9 +21,6 @@ export const Route = createFileRoute("/")({
   component: IntroductionPage,
 });
 
-/** Remembered on the device once the opening screen has been shown. */
-const INTRO_KEY = "maqamy-intro-seen";
-
 function IntroductionPage() {
   const [opening, setOpening] = useState(true);
   const navigate = useNavigate();
@@ -32,11 +29,8 @@ function IntroductionPage() {
   const { itemCount, userEmail, signOut } = useCart();
   const { t } = useLang();
   const banners = useBanners();
-  // The opening logo screen shows on a visitor's first visit only.
+  // The opening logo screen shows each time the home page opens.
   useEffect(() => {
-    let seen = false;
-    try { seen = window.localStorage.getItem(INTRO_KEY) === "1"; window.localStorage.setItem(INTRO_KEY, "1"); } catch { /* storage unavailable */ }
-    if (seen) { setOpening(false); return; }
     const timer = window.setTimeout(() => setOpening(false), 1800);
     return () => window.clearTimeout(timer);
   }, []);
