@@ -28,9 +28,6 @@ type Channel = { key: string; label: string; href: string; icon: LucideIcon | Co
 /** Floating contact button: Prayer times and Qiblah, then the social links, slide up above it. */
 export function SocialDock() {
   const [open, setOpen] = useState(false);
-  // The "Chat" hint shows for a few seconds after the page opens, then fades so it never covers content.
-  const [hint, setHint] = useState(true);
-  useEffect(() => { const id = window.setTimeout(() => setHint(false), 6000); return () => window.clearTimeout(id); }, []);
   const root = useRef<HTMLDivElement>(null);
   const { t } = useLang();
 
@@ -92,17 +89,6 @@ export function SocialDock() {
           );
         })}
       </ul>
-      <div className="relative">
-        {/* A small "Chat" hint so visitors know what the round button is for. */}
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-hidden="true"
-          onClick={() => setOpen(true)}
-          className={`absolute right-full top-1/2 mr-3 -translate-y-1/2 whitespace-nowrap rounded-full bg-brand-forest px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-gold-soft ring-1 ring-brand-gold/50 shadow-[0_8px_20px_-8px_rgb(0_0_0/0.45)] transition-all duration-300 ${open || !hint ? "pointer-events-none translate-x-2 opacity-0" : "opacity-100"}`}
-        >
-          {t("Chat", "Hubungi")}
-        </button>
       <button
         type="button"
         aria-expanded={open}
@@ -113,7 +99,6 @@ export function SocialDock() {
       >
         <span className={`transition-transform duration-300 ${open ? "rotate-90" : ""}`}>{open ? <X className="size-6" /> : <Smartphone className="size-6" />}</span>
       </button>
-      </div>
     </div>
   );
 }
