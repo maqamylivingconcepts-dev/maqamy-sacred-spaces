@@ -120,6 +120,21 @@ function Tourbillon({ cx, cy, startSec }: { cx: number; cy: number; startSec: nu
   );
 }
 
+/** A raised, domed glass lens: soft shadow beneath, dark rim, top-left highlight and a bright lower caustic. */
+function GlassBubble({ cx, cy, r }: { cx: number; cy: number; r: number }) {
+  const [ax, ay] = pt(cx, cy, r - 2.5, 112), [bx, by] = pt(cx, cy, r - 2.5, 218);
+  return (
+    <g pointerEvents="none">
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="#000000" strokeOpacity="0.01" strokeWidth="0.5" filter="url(#mw-lift)" />
+      <circle cx={cx} cy={cy} r={r} fill="url(#mw-bubble)" />
+      <circle cx={cx} cy={cy} r={r - 0.6} fill="none" stroke="#ffffff" strokeOpacity="0.45" strokeWidth="0.7" />
+      <ellipse cx={cx - r * 0.3} cy={cy - r * 0.42} rx={r * 0.42} ry={r * 0.2} transform={`rotate(-32 ${cx - r * 0.3} ${cy - r * 0.42})`} fill="url(#mw-bubble-spec)" opacity="0.75" />
+      <circle cx={cx + r * 0.38} cy={cy - r * 0.5} r={r * 0.05} fill="#ffffff" opacity="0.7" />
+      <path d={`M${ax} ${ay} A${r - 2.5} ${r - 2.5} 0 0 1 ${bx} ${by}`} fill="none" stroke="#ffffff" strokeOpacity="0.5" strokeWidth="1.2" strokeLinecap="round" />
+    </g>
+  );
+}
+
 export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: number | null; label: string }) {
   const my = timeIn(now, "Asia/Kuala_Lumpur");
   const mk = timeIn(now, "Asia/Riyadh");
@@ -149,6 +164,23 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
           <filter id="mw-shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="1.5" dy="2.5" stdDeviation="1.6" floodColor="#000" floodOpacity="0.45" /></filter>
           <filter id="mw-case" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="10" stdDeviation="9" floodColor="#000" floodOpacity="0.55" /></filter>
           <clipPath id="mw-dial-clip"><circle cx={C} cy={C} r="140" /></clipPath>
+          {/* Glass: domed "bubble" lenses over the sub-dials, and the main crystal */}
+          <radialGradient id="mw-bubble" cx="0.36" cy="0.3" r="0.78">
+            <stop offset="0" stopColor="#ffffff" stopOpacity="0.38" />
+            <stop offset="0.28" stopColor="#ffffff" stopOpacity="0.1" />
+            <stop offset="0.62" stopColor="#ffffff" stopOpacity="0" />
+            <stop offset="0.9" stopColor="#000000" stopOpacity="0.12" />
+            <stop offset="1" stopColor="#000000" stopOpacity="0.32" />
+          </radialGradient>
+          <linearGradient id="mw-bubble-spec" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#ffffff" stopOpacity="0.85" /><stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+          </linearGradient>
+          <radialGradient id="mw-crystal" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0.82" stopColor="#ffffff" stopOpacity="0" />
+            <stop offset="0.96" stopColor="#ffffff" stopOpacity="0.08" />
+            <stop offset="1" stopColor="#000000" stopOpacity="0.18" />
+          </radialGradient>
+          <filter id="mw-lift" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2.2" floodColor="#3a2a08" floodOpacity="0.45" /></filter>
         </defs>
 
         {/* Case */}
@@ -234,6 +266,11 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
         {/* Aperture at 6: a one-minute tourbillon; its cage pointer shows the seconds. */}
         <Tourbillon cx={C} cy={C + 64} startSec={my.s + my.ms / 1000} />
 
+        {/* Domed glass bubbles over the two sub-dials and the tourbillon */}
+        <GlassBubble cx={C - 64} cy={C} r={34} />
+        <GlassBubble cx={C + 64} cy={C} r={34} />
+        <GlassBubble cx={C} cy={C + 64} r={35} />
+
         {/* Main hands (Malaysia time) */}
         <SwordHand deg={hourDeg} length={84} width={11} tail={14} />
         <SwordHand deg={minDeg} length={124} width={8.5} tail={18} />
@@ -244,6 +281,10 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
         <circle cx={C} cy={C} r="7" fill="url(#mw-polish)" stroke="#6f4f17" strokeWidth="0.6" />
         <circle cx={C} cy={C} r="2.2" fill="#141414" />
 
+        {/* Sapphire crystal: edge depth, rim light and reflections */}
+        <circle cx={C} cy={C} r="146" fill="url(#mw-crystal)" />
+        <path d={`M${C + 102} ${C + 104} A146 146 0 0 1 ${C + 40} ${C + 140}`} fill="none" stroke="#ffffff" strokeOpacity="0.55" strokeWidth="1.6" strokeLinecap="round" />
+        <path d={`M${C - 138} ${C - 30} A141 141 0 0 1 ${C - 30} ${C - 138}`} fill="none" stroke="#ffffff" strokeOpacity="0.35" strokeWidth="1" strokeLinecap="round" />
         {/* Crystal reflection */}
         <path d={`M${C - 128} ${C - 40} A140 140 0 0 1 ${C + 40} ${C - 128} A190 190 0 0 0 ${C - 128} ${C - 40} Z`} fill="url(#mw-glare)" />
       </svg>
