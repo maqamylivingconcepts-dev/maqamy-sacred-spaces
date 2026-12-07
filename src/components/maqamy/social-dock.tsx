@@ -55,24 +55,33 @@ export function SocialDock() {
   // Where the dock sits: default bottom-right, or wherever the visitor dragged it (snapped to a side).
   const centerY = drag ? drag.y : pos?.cy;
   const opensDown = centerY != null && centerY < viewportHeight / 2;
+  const onLeft = drag ? drag.x < (typeof window === "undefined" ? 400 : window.innerWidth / 2) : pos?.side === "left";
   const placement: { className: string; style: React.CSSProperties } = centerY == null
-    ? { className: "flex-col bottom-5 right-5 sm:bottom-8 sm:right-8", style: {} }
+    ? { className: "bottom-5 right-5 sm:bottom-8 sm:right-8", style: {} }
     : {
-        className: opensDown ? "flex-col-reverse" : "flex-col",
+        className: "",
         style: {
-          ...(opensDown ? { top: centerY - BUTTON / 2 } : { bottom: viewportHeight - centerY - BUTTON / 2 }),
-          ...(drag ? { left: drag.x - BUTTON / 2 } : pos!.side === "left" ? { left: EDGE } : { right: EDGE }),
-          transition: drag ? "none" : "left 0.25s ease, right 0.25s ease, top 0.25s ease, bottom 0.25s ease",
+          top: centerY - BUTTON / 2,
+          ...(drag ? { left: drag.x - BUTTON / 2 } : onLeft ? { left: EDGE } : { right: EDGE }),
+          transition: drag ? "none" : "left 0.25s ease, right 0.25s ease, top 0.25s ease",
         },
       };
 
+  // Fan the icons out in two arcs, towards the middle of the screen.
+  const items = [...tools.map((tool) => ({ kind: "tool" as const, ...tool })), ...channels.map((c) => ({ kind: "link" as const, ...c }))];
+  const fan = fanOffsets(items.length, onLeft ? 1 : -1, opensDown ? 1 : -1);
+
   return (
-    <div ref={root} className={`fixed z-50 flex items-center gap-3 ${placement.className}`} style={placement.style}>
-      <ul id="maqamy-social-links" aria-hidden={!open} className="flex flex-col items-center gap-3">
-        {/* Prayer times and Qiblah (gold) sit on top, above the social links. */}
-        {[...tools.map((tool) => ({ kind: "tool" as const, ...tool })), ...channels.map((c) => ({ kind: "link" as const, ...c }))].map((item, i, all) => {
+    <div ref={root} className={`fixed z-50 size-14 ${placement.className}`} style={placement.style}>
+      {/* Soft frosted disc behind the fan, so the icons read as one piece. */}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute left-1/2 top-1/2 size-[420px] rounded-full bg-brand-forest/15 ring-1 ring-brand-gold/20 backdrop-blur-[3px] transition-all duration-500 ease-out ${open ? "opacity-100" : "opacity-0"}`}
+        style={{ transform: `translate(-50%, -50%) scale(${open ? 1 : 0.2})` }}
+      />
+      <ul id="maqamy-social-links" aria-hidden={!open} className="absolute left-1/2 top-1/2">
+        {items.map((item, i) => {
           const Icon = item.icon;
-          const delay = `${(all.length - 1 - i) * 40}ms`;
           const disabled = item.kind === "tool" && item.to === "/qiblah" && !QIBLAH_ENABLED;
           const circle = disabled
             ? "bg-brand-forest text-brand-gold-soft/40"
@@ -80,16 +89,20 @@ export function SocialDock() {
               ? "bg-brand-gold text-brand-forest"
               : "bg-brand-forest text-brand-gold-soft";
           const face = (
-            <span className={`relative flex size-12 items-center justify-center rounded-full ${circle} ring-1 ring-brand-gold/50 shadow-[0_8px_24px_-8px_rgb(0_0_0/0.45)] ${disabled ? "" : "group-hover:scale-105"}`}>
+            <span className={`relative flex size-11 items-center justify-center rounded-full ${circle} ring-1 ring-brand-gold/50 shadow-[0_8px_24px_-8px_rgb(0_0_0/0.45)] ${disabled ? "" : "group-hover:scale-105"}`}>
               <Icon className="size-5" />
-              {disabled ? <span aria-hidden="true" className="absolute h-0.5 w-9 rotate-45 rounded-full bg-brand-gold-soft/80" /> : null}
+              {disabled ? <span aria-hidden="true" className="absolute h-0.5 w-8 rotate-45 rounded-full bg-brand-gold-soft/80" /> : null}
             </span>
           );
+          const [dx, dy] = fan[i]!;
           return (
             <li
               key={item.kind === "tool" ? item.to : item.key}
-              style={{ transitionDelay: open ? delay : "0ms" }}
-              className={`transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${open ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"}`}
+              style={{
+                transform: open ? `translate(calc(${dx}px - 50%), calc(${dy}px - 50%)) scale(1)` : "translate(-50%, -50%) scale(0.4)",
+                transitionDelay: open ? `${i * 35}ms` : "0ms",
+              }}
+              className={`absolute left-0 top-0 transition-all duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)] ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
             >
               {disabled ? (
                 <span role="img" aria-label={`${item.label} — ${t("coming soon", "akan datang")}`} title={t("Coming soon", "Akan datang")} className="flex cursor-not-allowed">{face}</span>
@@ -110,7 +123,7 @@ export function SocialDock() {
         onClick={() => { if (consumeDragClick()) return; setOpen((v) => !v); }}
         {...dragHandlers}
         title={t("Tap to open · drag to move", "Ketik untuk buka · seret untuk alih")}
-        className="flex size-14 touch-none select-none items-center justify-center rounded-full bg-brand-forest text-brand-gold-soft ring-1 ring-brand-gold/50 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.45)] hover:scale-105"
+        className="relative flex size-14 touch-none select-none items-center justify-center rounded-full bg-brand-forest text-brand-gold-soft ring-1 ring-brand-gold/50 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.45)] hover:scale-105"
       >
         <span className={`transition-transform duration-300 ${open ? "rotate-90" : ""}`}>{open ? <X className="size-6" /> : <Smartphone className="size-6" />}</span>
       </button>
@@ -181,4 +194,24 @@ function useDraggableDock(onDragStart: () => void) {
   const consumeDragClick = () => { const was = suppressClick.current; suppressClick.current = false; return was; };
 
   return { pos, drag, dragHandlers, consumeDragClick, viewportHeight };
+}
+
+/**
+ * Positions (dx, dy from the button centre) for a quarter-circle fan: the
+ * first 3 icons on an inner arc, the rest on an outer arc. hx/vy point
+ * towards the middle of the screen (+1 right/down, -1 left/up).
+ */
+function fanOffsets(count: number, hx: 1 | -1, vy: 1 | -1): [number, number][] {
+  const inner = Math.min(3, count);
+  const rings: { r: number; n: number }[] = [{ r: 92, n: inner }, { r: 170, n: count - inner }];
+  const out: [number, number][] = [];
+  for (const { r, n } of rings) {
+    for (let k = 0; k < n; k++) {
+      // Spread evenly between 8° and 82° from the vertical, so icons clear the screen edges.
+      const deg = n === 1 ? 45 : n === 3 ? 10 + 35 * k : 8 + (74 * k) / (n - 1);
+      const a = (deg * Math.PI) / 180;
+      out.push([Math.round(hx * r * Math.sin(a)), Math.round(vy * r * Math.cos(a))]);
+    }
+  }
+  return out;
 }
