@@ -1,8 +1,7 @@
 import { useState } from "react";
 
 /**
- * MAQAMY chronograph-style watch face (original design): polished gold case
- * with crown and pushers, black engraved bezel, champagne sunburst dial,
+ * MAQAMY watch face (original design): polished gold case, black engraved bezel, champagne sunburst dial,
  * two black sub-dials (Makkah time · Hijri day), a one-minute tourbillon at 6
  * that shows the running seconds, and gold
  * sword hands. Shows Malaysia time.
@@ -152,17 +151,6 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
           <clipPath id="mw-dial-clip"><circle cx={C} cy={C} r="140" /></clipPath>
         </defs>
 
-        {/* Crown and chronograph pushers */}
-        {[-34, 34].map((a) => (
-          <g key={a} transform={`rotate(${90 + a} ${C} ${C})`}>
-            <rect x={C - 7} y={C - 196} width="14" height="16" rx="2" fill="url(#mw-polish)" stroke="#6f4f17" strokeWidth="0.6" />
-          </g>
-        ))}
-        <g>
-          <rect x={C + 180} y={C - 13} width="18" height="26" rx="3" fill="url(#mw-polish)" stroke="#6f4f17" strokeWidth="0.6" />
-          {Array.from({ length: 8 }, (_, i) => <line key={i} x1={C + 182} y1={C - 10 + i * 2.9} x2={C + 196} y2={C - 10 + i * 2.9} stroke="#6f4f17" strokeWidth="0.6" />)}
-        </g>
-
         {/* Case */}
         <circle cx={C} cy={C} r="184" fill="url(#mw-polish)" filter="url(#mw-case)" />
         <circle cx={C} cy={C} r="178" fill="none" stroke="#fff3cf" strokeOpacity="0.5" strokeWidth="1" />
@@ -219,7 +207,6 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
 
         {/* Dial text */}
         <text x={C} y={C - 70} textAnchor="middle" fontSize="15" letterSpacing="4.5" fill="#1a1407" className="font-display">MAQAMY</text>
-        <text x={C} y={C - 58} textAnchor="middle" fontSize="5.5" letterSpacing="2" fill="#3a2c10">WAKTU SOLAT</text>
         <text x={C} y={C + 118} textAnchor="middle" fontSize="5" letterSpacing="2" fill="#3a2c10">MADE IN MALAYSIA</text>
 
         {/* Sub-dial 9: Makkah time */}
