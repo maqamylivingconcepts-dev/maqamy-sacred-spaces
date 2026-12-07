@@ -97,7 +97,7 @@ function CollectionsPage() {
       <SiteHeader itemCount={itemCount} userEmail={userEmail} onSignOut={signOut} tone="dark" />
 
       {selected ? (
-        <ProductDetail key={selected.key} item={selected} signedIn={Boolean(userEmail)} onAdd={addToCart} onBack={() => setSelectedKey(null)} />
+        <ProductDetail key={selected.key} item={selected} onAdd={addToCart} onBack={() => setSelectedKey(null)} />
       ) : (
         <>
           <section className="px-5 pb-10 pt-10 sm:px-8 lg:px-12 lg:pb-14 lg:pt-14">
@@ -154,9 +154,8 @@ function ProductCard({ item, onOpen }: { item: GridItem; onOpen: () => void }) {
   );
 }
 
-function ProductDetail({ item, signedIn, onAdd, onBack }: {
+function ProductDetail({ item, onAdd, onBack }: {
   item: GridItem;
-  signedIn: boolean;
   onAdd: ReturnType<typeof useCart>["addToCart"];
   onBack: () => void;
 }) {
@@ -220,15 +219,9 @@ function ProductDetail({ item, signedIn, onAdd, onBack }: {
               </p>
 
               <div className="mt-6 grid gap-2">
-                {signedIn ? (
-                  <Button variant="maqamy" size="lg" className="w-full" disabled={item.availability === "out_of_stock"} onClick={() => void onAdd(item.collection, item.packageName)}>
-                    <ShoppingBag /> {item.availability === "preorder" ? t("Pre-order now", "Pra-tempah sekarang") : item.availability === "available" ? t("Add to cart", "Tambah ke troli") : t("Out of stock", "Kehabisan stok")}
-                  </Button>
-                ) : (
-                  <Button asChild variant="maqamy" size="lg" className="w-full">
-                    <Link to="/auth" search={{ redirect: "/collections" }}>{t("Sign in to add", "Log masuk untuk menambah")}</Link>
-                  </Button>
-                )}
+                <Button variant="maqamy" size="lg" className="w-full" disabled={item.availability === "out_of_stock"} onClick={() => void onAdd(item.collection, item.packageName)}>
+                  <ShoppingBag /> {item.availability === "preorder" ? t("Pre-order now", "Pra-tempah sekarang") : item.availability === "available" ? t("Add to cart", "Tambah ke troli") : t("Out of stock", "Kehabisan stok")}
+                </Button>
                 <Button asChild variant="link" className="w-full text-brand-forest">
                   <Link to="/cart">{t("View cart", "Lihat troli")} <ArrowRight /></Link>
                 </Button>

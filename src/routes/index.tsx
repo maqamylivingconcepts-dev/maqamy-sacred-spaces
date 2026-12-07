@@ -3,6 +3,7 @@ import { ArrowRight, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { BannerCarousel, useBanners } from "@/components/maqamy/banner-carousel";
+import { HomeSections } from "@/components/maqamy/home-sections";
 import { SiteFooter, SiteHeader } from "@/components/maqamy/site-chrome";
 import { Button } from "@/components/ui/button";
 import { SiteImg } from "@/components/maqamy/site-img";
@@ -77,6 +78,7 @@ function IntroductionPage() {
           </div>
         </div>
       </section>
+      <HomeSections />
       <SiteFooter />
     </main>
   );

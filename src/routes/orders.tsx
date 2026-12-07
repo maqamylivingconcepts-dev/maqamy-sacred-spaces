@@ -121,9 +121,8 @@ function OrderCard({ order }: { order: Tables<"orders"> }) {
 
       {status === "rejected" ? (
         <p className="type-body mt-8 border-l-2 border-destructive pl-4 text-sm">{t("This order was declined. Our team will contact you about it.", "Pesanan ini telah ditolak. Pasukan kami akan menghubungi anda mengenainya.")}</p>
-      ) : status === "pending" ? (
-        <p className="type-body mt-8 border-l-2 border-brand-gold pl-4 text-sm">{t("Awaiting approval from our team. Progress will appear here once it is approved.", "Menunggu kelulusan daripada pasukan kami. Perkembangan akan dipaparkan di sini setelah diluluskan.")}</p>
       ) : (
+        <>
         <ol className="mt-8 grid grid-cols-5 gap-2">
           {ORDER_STEPS.map((step, i) => (
             <li key={step} className="text-center">
@@ -133,6 +132,8 @@ function OrderCard({ order }: { order: Tables<"orders"> }) {
             </li>
           ))}
         </ol>
+        {status === "pending" ? <p className="type-body mt-6 border-l-2 border-brand-gold pl-4 text-sm">{t("We've received your order. Our team will review it shortly, and each step will light up here as it moves along.", "Kami telah menerima pesanan anda. Pasukan kami akan menyemaknya tidak lama lagi, dan setiap langkah akan menyala di sini apabila ia bergerak.")}</p> : null}
+        </>
       )}
 
       <ul className="type-body mt-8 border-t border-brand-forest/10 pt-4 text-sm">

@@ -1,11 +1,12 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { LogOut, Menu, Package, ShoppingBag, UserRound, X } from "lucide-react";
+import { AtSign, Facebook, Instagram, LogOut, Mail, Menu, Package, ShoppingBag, UserRound, X, Youtube } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { SiteImg } from "@/components/maqamy/site-img";
 import { useLang } from "@/lib/i18n";
 import { LanguageToggle } from "@/components/maqamy/language-picker";
+import { CONTACT_EMAIL, FACEBOOK_URL, INSTAGRAM_URL, THREADS_URL, WHATSAPP_DISPLAY, WHATSAPP_NUMBER, WhatsAppGlyph, YOUTUBE_URL } from "@/components/maqamy/social-dock";
 
 export function SiteHeader({ itemCount = 0, userEmail, onSignOut, tone = "light" }: {
   itemCount?: number;
@@ -51,8 +52,8 @@ export function SiteHeader({ itemCount = 0, userEmail, onSignOut, tone = "light"
           <SiteImg slot="logo" alt="MAQAMY" className={`h-auto w-full ${light ? "brightness-0 invert" : ""}`} />
         </Link>
         <div className="flex justify-end">
-          <Button asChild variant="ghost" className={`h-10 w-10 shrink-0 px-0 lg:w-auto lg:gap-3 lg:px-3 ${textClass}`} aria-label={`Cart with ${itemCount} items`}>
-            <Link to="/cart"><ShoppingBag /><span className="type-navigation hidden lg:inline">{t("Cart", "Troli")}{itemCount > 0 ? ` · ${itemCount}` : ""}</span>{itemCount > 0 ? <span className="type-navigation text-[10px] lg:hidden">{itemCount}</span> : null}</Link>
+          <Button asChild variant="ghost" className={`relative h-10 w-10 shrink-0 px-0 lg:w-auto lg:gap-3 lg:px-3 ${textClass}`} aria-label={`Cart with ${itemCount} items`}>
+            <Link to="/cart"><ShoppingBag /><span className="type-navigation hidden lg:inline">{t("Cart", "Troli")}{itemCount > 0 ? ` · ${itemCount}` : ""}</span>{itemCount > 0 ? <span className="absolute -right-0.5 -top-0.5 flex min-w-[18px] items-center justify-center rounded-full bg-brand-gold px-1 text-[10px] font-bold leading-[18px] text-brand-forest lg:hidden" aria-hidden="true">{itemCount}</span> : null}</Link>
           </Button>
         </div>
       </div>
@@ -96,6 +97,20 @@ export function SiteFooter() {
         <div className="text-center sm:text-left">
           <SiteImg slot="logo" alt="MAQAMY Living Concepts" className="mx-auto w-48 brightness-0 invert sm:mx-0" />
           <p className="type-footer mt-5 text-xs uppercase text-brand-cream/60">MAQAMY Living Concepts © 2026</p>
+          <div className="mt-5 flex flex-col items-center gap-2 text-sm text-brand-cream/80 sm:items-start">
+            <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 hover:text-brand-gold-soft"><WhatsAppGlyph className="size-4 text-brand-gold-soft" /> {WHATSAPP_DISPLAY}</a>
+            <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex items-center gap-2 break-all hover:text-brand-gold-soft"><Mail className="size-4 text-brand-gold-soft" /> {CONTACT_EMAIL}</a>
+          </div>
+          <div className="mt-4 flex justify-center gap-3 sm:justify-start">
+            {[
+              { href: FACEBOOK_URL, label: "Facebook", icon: Facebook },
+              { href: INSTAGRAM_URL, label: "Instagram", icon: Instagram },
+              { href: THREADS_URL, label: "Threads", icon: AtSign },
+              { href: YOUTUBE_URL, label: "YouTube", icon: Youtube },
+            ].map(({ href, label, icon: Icon }) => (
+              <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} className="flex size-9 items-center justify-center rounded-full border border-brand-gold/40 text-brand-gold-soft hover:bg-brand-gold/15"><Icon className="size-4" /></a>
+            ))}
+          </div>
         </div>
         <div className="flex flex-wrap gap-6 text-sm text-brand-cream/70 [&>a]:-my-3 [&>a]:py-3">
           <Link to="/story">{t("Philosophy", "Falsafah")}</Link><Link to="/collections">{t("Collections", "Koleksi")}</Link><Link to="/taalim">Taalim</Link><Link to="/cart">{t("Cart", "Troli")}</Link><Link to="/orders">{t("My orders", "Pesanan saya")}</Link><Link to="/privacy">{t("Privacy", "Privasi")}</Link>
