@@ -122,7 +122,7 @@ export function BannerCarousel({ banners, tone = "light" }: { banners: Banner[];
           </button>
         ) : null}
         {count > 1 ? (
-          <div className="absolute bottom-4 right-5 flex gap-2 sm:right-8">
+          <div className="absolute bottom-4 right-16 flex gap-2 sm:right-20 lg:right-24">
             {([
               { label: "Previous slide", step: -1, path: "m15 18-6-6 6-6" },
               { label: "Next slide", step: 1, path: "m9 18 6-6-6-6" },
