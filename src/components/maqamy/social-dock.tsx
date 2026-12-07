@@ -29,6 +29,20 @@ export function SocialDock() {
   const root = useRef<HTMLDivElement>(null);
   const { t } = useLang();
   const { pos, drag, dragHandlers, consumeDragClick, viewportHeight } = useDraggableDock(() => setOpen(false));
+  const style = useDockStyle();
+  // When open, glide the button just enough that every icon fits on screen; glide back on close.
+  const button = useRef<HTMLButtonElement>(null);
+  const [shift, setShift] = useState({ x: 0, y: 0 });
+  const boundsRef = useRef({ minX: 0, maxX: 0, minY: 0, maxY: 0 });
+  useEffect(() => {
+    if (!open || !button.current) { setShift({ x: 0, y: 0 }); return; }
+    const r = button.current.getBoundingClientRect();
+    const cx = r.left + r.width / 2 - shift.x, cy = r.top + r.height / 2 - shift.y;
+    const b = boundsRef.current;
+    const fit = (c: number, lo: number, hi: number, size: number) => Math.min(Math.max(c, -lo), size - hi) - c;
+    setShift({ x: Math.round(fit(cx, b.minX, b.maxX, window.innerWidth)), y: Math.round(fit(cy, b.minY, b.maxY, window.innerHeight)) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -67,18 +81,65 @@ export function SocialDock() {
         },
       };
 
-  // Fan the icons out in two arcs, towards the middle of the screen.
+  // Icons sit on an eight-point star around the button, or along a tasbih string.
   const items = [...tools.map((tool) => ({ kind: "tool" as const, ...tool })), ...channels.map((c) => ({ kind: "link" as const, ...c }))];
-  const fan = fanOffsets(items.length, onLeft ? 1 : -1, opensDown ? 1 : -1);
+  const tasbih = style === "tasbih" ? tasbihLayout(items.length, onLeft ? 1 : -1, opensDown ? 1 : -1) : null;
+  const fan = tasbih ? tasbih.beads : starOffsets(items.length);
+  if (tasbih) {
+    const xs = [...tasbih.beads, tasbih.end].map((p) => p[0]), ys = [...tasbih.beads, tasbih.end].map((p) => p[1]);
+    const m = 34; // half an icon + breathing room
+    boundsRef.current = { minX: Math.min(0, ...xs) - m, maxX: Math.max(0, ...xs) + m, minY: Math.min(0, ...ys) - m, maxY: Math.max(0, ...ys) + m };
+  } else {
+    const m = STAR_DRAW + 6; // star tips + breathing room
+    boundsRef.current = { minX: -m, maxX: m, minY: -m, maxY: m };
+  }
 
   return (
-    <div ref={root} className={`fixed z-50 size-14 ${placement.className}`} style={placement.style}>
-      {/* Soft frosted disc behind the fan, so the icons read as one piece. */}
+    <div
+      ref={root}
+      className={`fixed z-50 size-14 ${placement.className}`}
+      style={{ ...placement.style, transform: `translate(${shift.x}px, ${shift.y}px)`, transition: `${placement.style.transition ? `${placement.style.transition}, ` : ""}transform 0.45s cubic-bezier(0.22,1,0.36,1)` }}
+    >
+      {tasbih ? (
+        /* Tasbih: a gold thread with small spacer beads and a tassel at its end. */
+        <svg aria-hidden="true" width="1" height="1" className="pointer-events-none absolute left-1/2 top-1/2 overflow-visible">
+          <path d={tasbih.path} fill="none" stroke="rgb(30 45 38 / 0.16)" strokeWidth="62" strokeLinecap="round"
+            pathLength={1} strokeDasharray="1 1" strokeDashoffset={open ? 0 : 1}
+            style={{ transition: "stroke-dashoffset 0.6s cubic-bezier(0.22,1,0.36,1)" }} />
+          <path d={tasbih.path} fill="none" stroke="#e8c879" strokeWidth="1.5"
+            pathLength={1} strokeDasharray="1 1" strokeDashoffset={open ? 0 : 1}
+            style={{ transition: "stroke-dashoffset 0.6s cubic-bezier(0.22,1,0.36,1)" }} />
+          <g className={`transition-opacity duration-500 ${open ? "opacity-100 delay-300" : "opacity-0"}`}>
+            {tasbih.spacers.map(([x, y], k) => <circle key={k} cx={x} cy={y} r="3.5" fill="#c9a24c" stroke="#e8c879" strokeWidth="1" />)}
+            <g transform={`translate(${tasbih.end[0]} ${tasbih.end[1]}) rotate(${tasbih.endAngle})`}>
+              <ellipse cx="0" cy="0" rx="5" ry="9" fill="#c9a24c" stroke="#e8c879" />
+              {[-4, 0, 4].map((x) => <path key={x} d={`M0 8 L${x} 26`} stroke="#c9a24c" strokeWidth="1.5" strokeLinecap="round" />)}
+            </g>
+          </g>
+        </svg>
+      ) : null}
+      {/* Soft frosted disc and a gold eight-point star (khatam) behind the icons. */}
+      {tasbih ? null : <>
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute left-1/2 top-1/2 size-[420px] rounded-full bg-brand-forest/15 ring-1 ring-brand-gold/20 backdrop-blur-[3px] transition-all duration-500 ease-out ${open ? "opacity-100" : "opacity-0"}`}
-        style={{ transform: `translate(-50%, -50%) scale(${open ? 1 : 0.2})` }}
+        className={`pointer-events-none absolute left-1/2 top-1/2 rounded-full bg-brand-forest/20 backdrop-blur-[3px] transition-all duration-500 ease-out ${open ? "opacity-100" : "opacity-0"}`}
+        style={{ width: STAR_DRAW * 2 + 40, height: STAR_DRAW * 2 + 40, transform: `translate(-50%, -50%) scale(${open ? 1 : 0.2})` }}
       />
+      <svg
+        aria-hidden="true"
+        viewBox={`${-STAR_DRAW - 4} ${-STAR_DRAW - 4} ${STAR_DRAW * 2 + 8} ${STAR_DRAW * 2 + 8}`}
+        className={`pointer-events-none absolute left-1/2 top-1/2 overflow-visible transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${open ? "opacity-100" : "opacity-0"}`}
+        style={{ width: STAR_DRAW * 2 + 8, height: STAR_DRAW * 2 + 8, transform: `translate(-50%, -50%) rotate(${open ? 0 : -90}deg) scale(${open ? 1 : 0.3})` }}
+      >
+        <g fill="#c9a24c" fillOpacity="0.14" stroke="#e8c879" strokeWidth="1.5" strokeLinejoin="miter">
+          <rect x={-STAR_DRAW / Math.SQRT2} y={-STAR_DRAW / Math.SQRT2} width={STAR_DRAW * Math.SQRT2} height={STAR_DRAW * Math.SQRT2} transform="rotate(45)" />
+          <rect x={-STAR_DRAW / Math.SQRT2} y={-STAR_DRAW / Math.SQRT2} width={STAR_DRAW * Math.SQRT2} height={STAR_DRAW * Math.SQRT2} />
+        </g>
+        <circle r={STAR_R * 0.42} fill="none" stroke="#e8c879" strokeOpacity="0.55" />
+        {/* The one empty point gets a small gold accent. */}
+        {items.length < 8 ? <circle cx={STAR_R * Math.sin((7 * Math.PI) / 4)} cy={-STAR_R * Math.cos((7 * Math.PI) / 4)} r="5" fill="#e8c879" /> : null}
+      </svg>
+      </>}
       <ul id="maqamy-social-links" aria-hidden={!open} className="absolute left-1/2 top-1/2">
         {items.map((item, i) => {
           const Icon = item.icon;
@@ -100,7 +161,7 @@ export function SocialDock() {
               key={item.kind === "tool" ? item.to : item.key}
               style={{
                 transform: open ? `translate(calc(${dx}px - 50%), calc(${dy}px - 50%)) scale(1)` : "translate(-50%, -50%) scale(0.4)",
-                transitionDelay: open ? `${i * 35}ms` : "0ms",
+                transitionDelay: open ? `${i * (tasbih ? 60 : 35)}ms` : "0ms",
               }}
               className={`absolute left-0 top-0 transition-all duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)] ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
             >
@@ -116,6 +177,7 @@ export function SocialDock() {
         })}
       </ul>
       <button
+        ref={button}
         type="button"
         aria-expanded={open}
         aria-controls="maqamy-social-links"
@@ -196,22 +258,76 @@ function useDraggableDock(onDragStart: () => void) {
   return { pos, drag, dragHandlers, consumeDragClick, viewportHeight };
 }
 
+/** Radius of the eight-point star; icons sit on its points. */
+const STAR_R = 104;
+/** The drawn star is a little larger, so its tips show beyond the icons. */
+const STAR_DRAW = STAR_R + 30;
+
+/** Positions (dx, dy from the centre) on the 8 star points, clockwise from the top. */
+function starOffsets(count: number): [number, number][] {
+  return Array.from({ length: Math.min(count, 8) }, (_, k) => {
+    const a = (k * Math.PI) / 4;
+    return [Math.round(STAR_R * Math.sin(a)), Math.round(-STAR_R * Math.cos(a))] as [number, number];
+  });
+}
+
+/* ---------- Layout style (try-out switch) ---------- */
+
+export type DockStyle = "star" | "tasbih";
+const STYLE_KEY = "maqamy-dock-style";
+
+/** `?dock=star` or `?dock=tasbih` picks the layout and is remembered on this device; star by default. */
+function useDockStyle(): DockStyle {
+  const [style, setStyle] = useState<DockStyle>("star");
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search).get("dock");
+      if (q === "star" || q === "tasbih") { window.localStorage.setItem(STYLE_KEY, q); setStyle(q); return; }
+      const saved = window.localStorage.getItem(STYLE_KEY);
+      if (saved === "star" || saved === "tasbih") setStyle(saved);
+    } catch { /* ignore */ }
+  }, []);
+  return style;
+}
+
+/** Bead spacing along the tasbih string, and the gap before the first bead (px). */
+const BEAD_GAP = 56;
+const BEAD_START = 64;
+
 /**
- * Positions (dx, dy from the button centre) for a quarter-circle fan: the
- * first 3 icons on an inner arc, the rest on an outer arc. hx/vy point
- * towards the middle of the screen (+1 right/down, -1 left/up).
+ * Tasbih: a gentle curve that rises (or drops) from the button along the screen
+ * edge, then sweeps in towards the middle. `hx`/`vy` give the inward and the
+ * open direction. Icons sit on it at equal spacing, small spacer beads between.
  */
-function fanOffsets(count: number, hx: 1 | -1, vy: 1 | -1): [number, number][] {
-  const inner = Math.min(3, count);
-  const rings: { r: number; n: number }[] = [{ r: 92, n: inner }, { r: 170, n: count - inner }];
-  const out: [number, number][] = [];
-  for (const { r, n } of rings) {
-    for (let k = 0; k < n; k++) {
-      // Spread evenly between 8° and 82° from the vertical, so icons clear the screen edges.
-      const deg = n === 1 ? 45 : n === 3 ? 10 + 35 * k : 8 + (74 * k) / (n - 1);
-      const a = (deg * Math.PI) / 180;
-      out.push([Math.round(hx * r * Math.sin(a)), Math.round(vy * r * Math.cos(a))]);
-    }
+function tasbihLayout(count: number, hx: 1 | -1, vy: 1 | -1) {
+  const P1: [number, number] = [0, vy * 330];
+  const P2: [number, number] = [hx * 190, vy * 400];
+  const at = (t: number): [number, number] => [2 * (1 - t) * t * P1[0] + t * t * P2[0], 2 * (1 - t) * t * P1[1] + t * t * P2[1]];
+  // Sample the curve so points can be placed by distance along it.
+  const pts: [number, number][] = [];
+  const len: number[] = [];
+  for (let i = 0, total = 0; i <= 400; i++) {
+    const p = at(i / 400);
+    if (i) total += Math.hypot(p[0] - pts[i - 1]![0], p[1] - pts[i - 1]![1]);
+    pts.push(p); len.push(total);
   }
-  return out;
+  const point = (d: number): [number, number] => {
+    const i = Math.max(1, len.findIndex((l) => l >= d));
+    const p = pts[i === -1 ? pts.length - 1 : i]!;
+    return [Math.round(p[0]), Math.round(p[1])];
+  };
+  const beads = Array.from({ length: count }, (_, k) => point(BEAD_START + k * BEAD_GAP));
+  const spacers = Array.from({ length: count - 1 }, (_, k) => point(BEAD_START + k * BEAD_GAP + BEAD_GAP / 2));
+  const endD = BEAD_START + (count - 1) * BEAD_GAP + 40;
+  const end = point(endD);
+  const before = point(endD - 6);
+  const endAngle = (Math.atan2(end[1] - before[1], end[0] - before[0]) * 180) / Math.PI - 90;
+  return { beads, spacers, end, endAngle, path: threadPath(endD, len, pts) };
+}
+
+/** Thread path from the button to the tassel, drawn through the sampled points. */
+function threadPath(d: number, len: number[], pts: [number, number][]) {
+  const out = ["M0 0"];
+  for (let i = 1; i < pts.length && len[i]! <= d; i += 8) out.push(`L${pts[i]![0].toFixed(1)} ${pts[i]![1].toFixed(1)}`);
+  return out.join(" ");
 }
