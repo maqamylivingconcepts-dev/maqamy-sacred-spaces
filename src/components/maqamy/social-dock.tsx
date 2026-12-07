@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { AtSign, Clock, Compass, Facebook, Instagram, Smartphone, X, Youtube, type LucideIcon } from "lucide-react";
+import { AtSign, Check, Clock, Compass, Facebook, Instagram, Settings, Smartphone, X, Youtube, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
+import { createPortal } from "react-dom";
 
 import { useLang } from "@/lib/i18n";
 import { QIBLAH_ENABLED } from "@/lib/waktu-solat";
@@ -22,14 +23,25 @@ function WhatsAppGlyph({ className = "" }: { className?: string }) {
 }
 
 type Channel = { key: string; label: string; href: string; icon: LucideIcon | ComponentType<{ className?: string }> };
+type Pt = [number, number];
 
-/** Floating contact button: Prayer times and Qiblah, then the social links, slide up above it. */
+const GOLD = "#c9a24c";
+const GOLD_SOFT = "#e8c879";
+const TINT = "rgb(30 45 38 / 0.16)";
+
+/**
+ * Floating contact button. Opens Prayer times, Qiblah, the social links and a
+ * settings icon, arranged as a star, a tasbih string or a mihrab arch; the
+ * visitor picks the form from the settings icon.
+ */
 export function SocialDock() {
   const [open, setOpen] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const { t } = useLang();
-  const { pos, drag, dragHandlers, consumeDragClick, viewportHeight } = useDraggableDock(() => setOpen(false));
-  const style = useDockStyle();
+  const { pos, drag, dragHandlers, consumeDragClick, viewportHeight } = useDraggableDock(() => { setOpen(false); setChoosing(false); });
+  const [style, setStyle] = useDockStyle();
   // When open, glide the button just enough that every icon fits on screen; glide back on close.
   const button = useRef<HTMLButtonElement>(null);
   const [shift, setShift] = useState({ x: 0, y: 0 });
@@ -42,12 +54,19 @@ export function SocialDock() {
     const fit = (c: number, lo: number, hi: number, size: number) => Math.min(Math.max(c, -lo), size - hi) - c;
     setShift({ x: Math.round(fit(cx, b.minX, b.maxX, window.innerWidth)), y: Math.round(fit(cy, b.minY, b.maxY, window.innerHeight)) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, style]);
 
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    const onPointer = (e: PointerEvent) => { if (root.current && !root.current.contains(e.target as Node)) setOpen(false); };
+    if (!open) { setChoosing(false); return; }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setChoosing((c) => { if (!c) setOpen(false); return false; });
+    };
+    const onPointer = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (panel.current?.contains(target)) return;
+      if (root.current && !root.current.contains(target)) setOpen(false);
+    };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer);
     return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onPointer); };
@@ -81,18 +100,37 @@ export function SocialDock() {
         },
       };
 
-  // Icons sit on an eight-point star around the button, or along a tasbih string.
-  const items = [...tools.map((tool) => ({ kind: "tool" as const, ...tool })), ...channels.map((c) => ({ kind: "link" as const, ...c }))];
-  const tasbih = style === "tasbih" ? tasbihLayout(items.length, onLeft ? 1 : -1, opensDown ? 1 : -1) : null;
-  const fan = tasbih ? tasbih.beads : starOffsets(items.length);
-  if (tasbih) {
-    const xs = [...tasbih.beads, tasbih.end].map((p) => p[0]), ys = [...tasbih.beads, tasbih.end].map((p) => p[1]);
-    const m = 34; // half an icon + breathing room
-    boundsRef.current = { minX: Math.min(0, ...xs) - m, maxX: Math.max(0, ...xs) + m, minY: Math.min(0, ...ys) - m, maxY: Math.max(0, ...ys) + m };
-  } else {
+  // Eight icons: the two tools, five channels, then settings.
+  type Item =
+    | ({ kind: "tool" } & (typeof tools)[number])
+    | ({ kind: "link" } & Channel)
+    | { kind: "settings"; label: string; icon: LucideIcon };
+  const items: Item[] = [
+    ...tools.map((tool) => ({ kind: "tool" as const, ...tool })),
+    ...channels.map((c) => ({ kind: "link" as const, ...c })),
+    { kind: "settings", label: t("Change layout", "Tukar susunan"), icon: Settings },
+  ];
+  const hx: 1 | -1 = onLeft ? 1 : -1;
+  const vy: 1 | -1 = opensDown ? 1 : -1;
+  const tasbih = style === "tasbih" ? tasbihLayout(items.length, hx, vy) : null;
+  const mihrab = style === "mihrab" ? mihrabLayout(items.length, vy) : null;
+  const fan = tasbih ? tasbih.beads : mihrab ? mihrab.points : starOffsets(items.length);
+  if (style === "star") {
     const m = STAR_DRAW + 6; // star tips + breathing room
     boundsRef.current = { minX: -m, maxX: m, minY: -m, maxY: m };
+  } else {
+    const all = tasbih ? [...tasbih.beads, tasbih.end] : mihrab!.outline;
+    const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+    const m = 34; // half an icon + breathing room
+    boundsRef.current = { minX: Math.min(0, ...xs) - m, maxX: Math.max(0, ...xs) + m, minY: Math.min(0, ...ys) - m, maxY: Math.max(0, ...ys) + m };
   }
+  const draw = { transition: "stroke-dashoffset 0.6s cubic-bezier(0.22,1,0.36,1)" };
+
+  const forms: { key: DockStyle; label: string }[] = [
+    { key: "star", label: t("Star", "Bintang") },
+    { key: "tasbih", label: "Tasbih" },
+    { key: "mihrab", label: "Mihrab" },
+  ];
 
   return (
     <div
@@ -103,43 +141,51 @@ export function SocialDock() {
       {tasbih ? (
         /* Tasbih: a gold thread with small spacer beads and a tassel at its end. */
         <svg aria-hidden="true" width="1" height="1" className="pointer-events-none absolute left-1/2 top-1/2 overflow-visible">
-          <path d={tasbih.path} fill="none" stroke="rgb(30 45 38 / 0.16)" strokeWidth="62" strokeLinecap="round"
-            pathLength={1} strokeDasharray="1 1" strokeDashoffset={open ? 0 : 1}
-            style={{ transition: "stroke-dashoffset 0.6s cubic-bezier(0.22,1,0.36,1)" }} />
-          <path d={tasbih.path} fill="none" stroke="#e8c879" strokeWidth="1.5"
-            pathLength={1} strokeDasharray="1 1" strokeDashoffset={open ? 0 : 1}
-            style={{ transition: "stroke-dashoffset 0.6s cubic-bezier(0.22,1,0.36,1)" }} />
+          <path d={tasbih.path} fill="none" stroke={TINT} strokeWidth="62" strokeLinecap="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={open ? 0 : 1} style={draw} />
+          <path d={tasbih.path} fill="none" stroke={GOLD_SOFT} strokeWidth="1.5" pathLength={1} strokeDasharray="1 1" strokeDashoffset={open ? 0 : 1} style={draw} />
           <g className={`transition-opacity duration-500 ${open ? "opacity-100 delay-300" : "opacity-0"}`}>
-            {tasbih.spacers.map(([x, y], k) => <circle key={k} cx={x} cy={y} r="3.5" fill="#c9a24c" stroke="#e8c879" strokeWidth="1" />)}
+            {tasbih.spacers.map(([x, y], k) => <circle key={k} cx={x} cy={y} r="3.5" fill={GOLD} stroke={GOLD_SOFT} strokeWidth="1" />)}
             <g transform={`translate(${tasbih.end[0]} ${tasbih.end[1]}) rotate(${tasbih.endAngle})`}>
-              <ellipse cx="0" cy="0" rx="5" ry="9" fill="#c9a24c" stroke="#e8c879" />
-              {[-4, 0, 4].map((x) => <path key={x} d={`M0 8 L${x} 26`} stroke="#c9a24c" strokeWidth="1.5" strokeLinecap="round" />)}
+              <ellipse cx="0" cy="0" rx="5" ry="9" fill={GOLD} stroke={GOLD_SOFT} />
+              {[-4, 0, 4].map((x) => <path key={x} d={`M0 8 L${x} 26`} stroke={GOLD} strokeWidth="1.5" strokeLinecap="round" />)}
             </g>
           </g>
         </svg>
-      ) : null}
-      {/* Soft frosted disc and a gold eight-point star (khatam) behind the icons. */}
-      {tasbih ? null : <>
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none absolute left-1/2 top-1/2 rounded-full bg-brand-forest/20 backdrop-blur-[3px] transition-all duration-500 ease-out ${open ? "opacity-100" : "opacity-0"}`}
-        style={{ width: STAR_DRAW * 2 + 40, height: STAR_DRAW * 2 + 40, transform: `translate(-50%, -50%) scale(${open ? 1 : 0.2})` }}
-      />
-      <svg
-        aria-hidden="true"
-        viewBox={`${-STAR_DRAW - 4} ${-STAR_DRAW - 4} ${STAR_DRAW * 2 + 8} ${STAR_DRAW * 2 + 8}`}
-        className={`pointer-events-none absolute left-1/2 top-1/2 overflow-visible transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${open ? "opacity-100" : "opacity-0"}`}
-        style={{ width: STAR_DRAW * 2 + 8, height: STAR_DRAW * 2 + 8, transform: `translate(-50%, -50%) rotate(${open ? 0 : -90}deg) scale(${open ? 1 : 0.3})` }}
-      >
-        <g fill="#c9a24c" fillOpacity="0.14" stroke="#e8c879" strokeWidth="1.5" strokeLinejoin="miter">
-          <rect x={-STAR_DRAW / Math.SQRT2} y={-STAR_DRAW / Math.SQRT2} width={STAR_DRAW * Math.SQRT2} height={STAR_DRAW * Math.SQRT2} transform="rotate(45)" />
-          <rect x={-STAR_DRAW / Math.SQRT2} y={-STAR_DRAW / Math.SQRT2} width={STAR_DRAW * Math.SQRT2} height={STAR_DRAW * Math.SQRT2} />
-        </g>
-        <circle r={STAR_R * 0.42} fill="none" stroke="#e8c879" strokeOpacity="0.55" />
-        {/* The one empty point gets a small gold accent. */}
-        {items.length < 8 ? <circle cx={STAR_R * Math.sin((7 * Math.PI) / 4)} cy={-STAR_R * Math.cos((7 * Math.PI) / 4)} r="5" fill="#e8c879" /> : null}
-      </svg>
-      </>}
+      ) : mihrab ? (
+        /* Mihrab: a pointed arch rising from the button, with a small hanging lamp. */
+        <svg aria-hidden="true" width="1" height="1" className="pointer-events-none absolute left-1/2 top-1/2 overflow-visible">
+          <path d={mihrab.path + " Z"} fill={TINT} stroke="none" className={`transition-opacity duration-500 ${open ? "opacity-100" : "opacity-0"}`} />
+          <path d={mihrab.path} fill="none" stroke={TINT} strokeWidth="60" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={open ? 0 : 1} style={draw} />
+          <path d={mihrab.path} fill="none" stroke={GOLD_SOFT} strokeWidth="1.5" pathLength={1} strokeDasharray="1 1" strokeDashoffset={open ? 0 : 1} style={draw} />
+          <path d={mihrab.inner} fill="none" stroke={GOLD_SOFT} strokeOpacity="0.5" strokeWidth="1" className={`transition-opacity duration-500 ${open ? "opacity-100 delay-300" : "opacity-0"}`} />
+          <g className={`transition-opacity duration-500 ${open ? "opacity-100 delay-500" : "opacity-0"}`}>
+            <path d={`M0 ${mihrab.lamp[0]} L0 ${mihrab.lamp[1]}`} stroke={GOLD_SOFT} strokeWidth="1" />
+            {mihrab.chain ? <path d={mihrab.chain} stroke={GOLD_SOFT} strokeWidth="1.5" strokeDasharray="2 3" /> : null}
+            <path d={`M-7 ${mihrab.lamp[1]} h14 l-4 12 h-6 Z`} fill={GOLD} stroke={GOLD_SOFT} strokeLinejoin="round" />
+          </g>
+        </svg>
+      ) : (
+        <>
+          {/* Soft frosted disc and a gold eight-point star (khatam) behind the icons. */}
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute left-1/2 top-1/2 rounded-full bg-brand-forest/20 backdrop-blur-[3px] transition-all duration-500 ease-out ${open ? "opacity-100" : "opacity-0"}`}
+            style={{ width: STAR_DRAW * 2 + 40, height: STAR_DRAW * 2 + 40, transform: `translate(-50%, -50%) scale(${open ? 1 : 0.2})` }}
+          />
+          <svg
+            aria-hidden="true"
+            viewBox={`${-STAR_DRAW - 4} ${-STAR_DRAW - 4} ${STAR_DRAW * 2 + 8} ${STAR_DRAW * 2 + 8}`}
+            className={`pointer-events-none absolute left-1/2 top-1/2 overflow-visible transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${open ? "opacity-100" : "opacity-0"}`}
+            style={{ width: STAR_DRAW * 2 + 8, height: STAR_DRAW * 2 + 8, transform: `translate(-50%, -50%) rotate(${open ? 0 : -90}deg) scale(${open ? 1 : 0.3})` }}
+          >
+            <g fill={GOLD} fillOpacity="0.14" stroke={GOLD_SOFT} strokeWidth="1.5" strokeLinejoin="miter">
+              <rect x={-STAR_DRAW / Math.SQRT2} y={-STAR_DRAW / Math.SQRT2} width={STAR_DRAW * Math.SQRT2} height={STAR_DRAW * Math.SQRT2} transform="rotate(45)" />
+              <rect x={-STAR_DRAW / Math.SQRT2} y={-STAR_DRAW / Math.SQRT2} width={STAR_DRAW * Math.SQRT2} height={STAR_DRAW * Math.SQRT2} />
+            </g>
+            <circle r={STAR_R * 0.42} fill="none" stroke={GOLD_SOFT} strokeOpacity="0.55" />
+          </svg>
+        </>
+      )}
       <ul id="maqamy-social-links" aria-hidden={!open} className="absolute left-1/2 top-1/2">
         {items.map((item, i) => {
           const Icon = item.icon;
@@ -148,25 +194,29 @@ export function SocialDock() {
             ? "bg-brand-forest text-brand-gold-soft/40"
             : item.kind === "tool"
               ? "bg-brand-gold text-brand-forest"
-              : "bg-brand-forest text-brand-gold-soft";
+              : item.kind === "settings"
+                ? "bg-brand-cream text-brand-forest"
+                : "bg-brand-forest text-brand-gold-soft";
           const face = (
             <span className={`relative flex size-11 items-center justify-center rounded-full ${circle} ring-1 ring-brand-gold/50 shadow-[0_8px_24px_-8px_rgb(0_0_0/0.45)] ${disabled ? "" : "group-hover:scale-105"}`}>
-              <Icon className="size-5" />
+              <Icon className={`size-5 ${item.kind === "settings" && choosing ? "rotate-90" : ""} transition-transform duration-300`} />
               {disabled ? <span aria-hidden="true" className="absolute h-0.5 w-8 rotate-45 rounded-full bg-brand-gold-soft/80" /> : null}
             </span>
           );
           const [dx, dy] = fan[i]!;
           return (
             <li
-              key={item.kind === "tool" ? item.to : item.key}
+              key={item.kind === "tool" ? item.to : item.kind === "link" ? item.key : "settings"}
               style={{
                 transform: open ? `translate(calc(${dx}px - 50%), calc(${dy}px - 50%)) scale(1)` : "translate(-50%, -50%) scale(0.4)",
-                transitionDelay: open ? `${i * (tasbih ? 60 : 35)}ms` : "0ms",
+                transitionDelay: open ? `${i * (style === "star" ? 35 : 55)}ms` : "0ms",
               }}
               className={`absolute left-0 top-0 transition-all duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)] ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
             >
               {disabled ? (
                 <span role="img" aria-label={`${item.label} — ${t("coming soon", "akan datang")}`} title={t("Coming soon", "Akan datang")} className="flex cursor-not-allowed">{face}</span>
+              ) : item.kind === "settings" ? (
+                <button type="button" tabIndex={open ? 0 : -1} onClick={() => setChoosing((c) => !c)} aria-expanded={choosing} aria-controls="maqamy-dock-forms" aria-label={item.label} title={item.label} className="group flex rounded-full">{face}</button>
               ) : item.kind === "tool" ? (
                 <Link to={item.to} tabIndex={open ? 0 : -1} onClick={() => setOpen(false)} aria-label={item.label} title={item.label} className="group flex">{face}</Link>
               ) : (
@@ -189,7 +239,66 @@ export function SocialDock() {
       >
         <span className={`transition-transform duration-300 ${open ? "rotate-90" : ""}`}>{open ? <X className="size-6" /> : <Smartphone className="size-6" />}</span>
       </button>
+      {choosing && open && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              ref={panel}
+              id="maqamy-dock-forms"
+              role="dialog"
+              aria-label={t("Choose a layout", "Pilih susunan")}
+              className="fixed inset-x-4 top-1/2 z-[60] mx-auto max-w-xs -translate-y-1/2 rounded-2xl bg-brand-forest/95 p-4 text-brand-cream shadow-[0_20px_50px_-12px_rgb(0_0_0/0.6)] ring-1 ring-brand-gold/40 backdrop-blur-sm animate-in fade-in zoom-in-95"
+            >
+              <p className="text-center text-[11px] uppercase tracking-[0.25em] text-brand-gold-soft">{t("Choose a layout", "Pilih susunan")}</p>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {forms.map((f) => {
+                  const active = f.key === style;
+                  return (
+                    <button
+                      key={f.key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => { setStyle(f.key); setChoosing(false); }}
+                      className={`relative flex min-h-11 flex-col items-center gap-2 rounded-xl px-2 py-3 text-sm transition-colors ${active ? "bg-brand-gold/20 ring-1 ring-brand-gold" : "ring-1 ring-brand-cream/15 hover:bg-brand-cream/10"}`}
+                    >
+                      <FormPreview form={f.key} />
+                      <span>{f.label}</span>
+                      {active ? <Check aria-hidden="true" className="absolute right-1.5 top-1.5 size-3.5 text-brand-gold-soft" /> : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
+  );
+}
+
+/** Small drawings of each layout for the chooser. */
+function FormPreview({ form }: { form: DockStyle }) {
+  const s = 14 * Math.SQRT2;
+  return (
+    <svg viewBox="-24 -24 48 48" className="size-10" aria-hidden="true" fill="none" stroke={GOLD_SOFT} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
+      {form === "star" ? (
+        <g fill={GOLD} fillOpacity="0.2">
+          <rect x={-s / 2} y={-s / 2} width={s} height={s} transform="rotate(45)" />
+          <rect x={-s / 2} y={-s / 2} width={s} height={s} />
+        </g>
+      ) : form === "tasbih" ? (
+        <>
+          <path d="M14 20 Q14 -8 -12 -18" />
+          {[[14, 14], [13, 4], [10, -4], [5, -10], [-2, -14], [-9, -17]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="2.6" fill={GOLD} />)}
+          <path d="M-12 -18 l-5 -2 M-12 -18 l-4 2" />
+        </>
+      ) : (
+        <>
+          <path d="M-14 20 V0 C-14 -10 -6 -16 0 -22 C6 -16 14 -10 14 0 V20" fill={GOLD} fillOpacity="0.2" />
+          <path d="M0 -22 V-12" strokeWidth="1" />
+          <path d="M-3 -12 h6 l-1.5 4 h-3 Z" fill={GOLD} />
+        </>
+      )}
+    </svg>
   );
 }
 
@@ -264,30 +373,59 @@ const STAR_R = 104;
 const STAR_DRAW = STAR_R + 30;
 
 /** Positions (dx, dy from the centre) on the 8 star points, clockwise from the top. */
-function starOffsets(count: number): [number, number][] {
+function starOffsets(count: number): Pt[] {
   return Array.from({ length: Math.min(count, 8) }, (_, k) => {
     const a = (k * Math.PI) / 4;
-    return [Math.round(STAR_R * Math.sin(a)), Math.round(-STAR_R * Math.cos(a))] as [number, number];
+    return [Math.round(STAR_R * Math.sin(a)), Math.round(-STAR_R * Math.cos(a))] as Pt;
   });
 }
 
-/* ---------- Layout style (try-out switch) ---------- */
+/* ---------- Layout choice ---------- */
 
-export type DockStyle = "star" | "tasbih";
+export type DockStyle = "star" | "tasbih" | "mihrab";
 const STYLE_KEY = "maqamy-dock-style";
+const isStyle = (v: unknown): v is DockStyle => v === "star" || v === "tasbih" || v === "mihrab";
 
-/** `?dock=star` or `?dock=tasbih` picks the layout and is remembered on this device; star by default. */
-function useDockStyle(): DockStyle {
+/** The visitor's chosen layout (from the settings icon, or `?dock=`), remembered on this device; star by default. */
+function useDockStyle(): [DockStyle, (s: DockStyle) => void] {
   const [style, setStyle] = useState<DockStyle>("star");
   useEffect(() => {
     try {
       const q = new URLSearchParams(window.location.search).get("dock");
-      if (q === "star" || q === "tasbih") { window.localStorage.setItem(STYLE_KEY, q); setStyle(q); return; }
+      if (isStyle(q)) { window.localStorage.setItem(STYLE_KEY, q); setStyle(q); return; }
       const saved = window.localStorage.getItem(STYLE_KEY);
-      if (saved === "star" || saved === "tasbih") setStyle(saved);
+      if (isStyle(saved)) setStyle(saved);
     } catch { /* ignore */ }
   }, []);
-  return style;
+  const choose = useCallback((s: DockStyle) => {
+    setStyle(s);
+    try { window.localStorage.setItem(STYLE_KEY, s); } catch { /* ignore */ }
+  }, []);
+  return [style, choose];
+}
+
+/** Samples a curve (t from 0 to 1) so points can be placed by distance along it. */
+function sampleCurve(at: (t: number) => Pt, steps = 600) {
+  const pts: Pt[] = [];
+  const len: number[] = [];
+  for (let i = 0, total = 0; i <= steps; i++) {
+    const p = at(i / steps);
+    if (i) total += Math.hypot(p[0] - pts[i - 1]![0], p[1] - pts[i - 1]![1]);
+    pts.push(p); len.push(total);
+  }
+  const total = len[len.length - 1]!;
+  const point = (d: number): Pt => {
+    const i = len.findIndex((l) => l >= d);
+    const p = pts[i === -1 ? pts.length - 1 : i]!;
+    return [Math.round(p[0]), Math.round(p[1])];
+  };
+  /** SVG path through the sampled points, up to distance `d`. */
+  const path = (d = total) => {
+    const out = [`M${pts[0]![0].toFixed(1)} ${pts[0]![1].toFixed(1)}`];
+    for (let i = 6; i < pts.length && len[i]! <= d; i += 6) out.push(`L${pts[i]![0].toFixed(1)} ${pts[i]![1].toFixed(1)}`);
+    return out.join(" ");
+  };
+  return { total, point, path };
 }
 
 /** Bead spacing along the tasbih string, and the gap before the first bead (px). */
@@ -300,34 +438,55 @@ const BEAD_START = 64;
  * open direction. Icons sit on it at equal spacing, small spacer beads between.
  */
 function tasbihLayout(count: number, hx: 1 | -1, vy: 1 | -1) {
-  const P1: [number, number] = [0, vy * 330];
-  const P2: [number, number] = [hx * 190, vy * 400];
-  const at = (t: number): [number, number] => [2 * (1 - t) * t * P1[0] + t * t * P2[0], 2 * (1 - t) * t * P1[1] + t * t * P2[1]];
-  // Sample the curve so points can be placed by distance along it.
-  const pts: [number, number][] = [];
-  const len: number[] = [];
-  for (let i = 0, total = 0; i <= 400; i++) {
-    const p = at(i / 400);
-    if (i) total += Math.hypot(p[0] - pts[i - 1]![0], p[1] - pts[i - 1]![1]);
-    pts.push(p); len.push(total);
-  }
-  const point = (d: number): [number, number] => {
-    const i = Math.max(1, len.findIndex((l) => l >= d));
-    const p = pts[i === -1 ? pts.length - 1 : i]!;
-    return [Math.round(p[0]), Math.round(p[1])];
-  };
-  const beads = Array.from({ length: count }, (_, k) => point(BEAD_START + k * BEAD_GAP));
-  const spacers = Array.from({ length: count - 1 }, (_, k) => point(BEAD_START + k * BEAD_GAP + BEAD_GAP / 2));
-  const endD = BEAD_START + (count - 1) * BEAD_GAP + 40;
-  const end = point(endD);
-  const before = point(endD - 6);
+  const P1: Pt = [0, vy * 350];
+  const P2: Pt = [hx * 220, vy * 450];
+  const c = sampleCurve((t) => [2 * (1 - t) * t * P1[0] + t * t * P2[0], 2 * (1 - t) * t * P1[1] + t * t * P2[1]]);
+  const beads = Array.from({ length: count }, (_, k) => c.point(BEAD_START + k * BEAD_GAP));
+  const spacers = Array.from({ length: count - 1 }, (_, k) => c.point(BEAD_START + k * BEAD_GAP + BEAD_GAP / 2));
+  const endD = Math.min(BEAD_START + (count - 1) * BEAD_GAP + 40, c.total);
+  const end = c.point(endD);
+  const before = c.point(endD - 6);
   const endAngle = (Math.atan2(end[1] - before[1], end[0] - before[0]) * 180) / Math.PI - 90;
-  return { beads, spacers, end, endAngle, path: threadPath(endD, len, pts) };
+  return { beads, spacers, end, endAngle, path: c.path(endD) };
 }
 
-/** Thread path from the button to the tassel, drawn through the sampled points. */
-function threadPath(d: number, len: number[], pts: [number, number][]) {
-  const out = ["M0 0"];
-  for (let i = 1; i < pts.length && len[i]! <= d; i += 8) out.push(`L${pts[i]![0].toFixed(1)} ${pts[i]![1].toFixed(1)}`);
-  return out.join(" ");
+/** Mihrab arch size: half-width, height of the straight sides, height of the apex (px). */
+const ARCH_W = 98;
+const ARCH_SIDE = 150;
+const ARCH_TOP = 310;
+
+/** Gap between the button and the apex when the arch hangs below it (px). */
+const ARCH_HANG = 56;
+
+/**
+ * Mihrab: an upright pointed arch standing on the button, or hanging just below
+ * it on a short chain when the dock sits near the top. Icons run up the left
+ * side, over the apex and down the right side, evenly spaced.
+ */
+function mihrabLayout(count: number, vy: 1 | -1) {
+  const off = vy === 1 ? ARCH_TOP + ARCH_HANG : 0;
+  const arch = (w: number, side: number, top: number) => {
+    const cubic = (a: Pt, b: Pt, c2: Pt, d: Pt, t: number): Pt => {
+      const u = 1 - t;
+      return [u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c2[0] + t * t * t * d[0], u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c2[1] + t * t * t * d[1]];
+    };
+    const L: Pt = [-w, -side], R: Pt = [w, -side], A: Pt = [0, -top];
+    // Four pieces: left side, left curve, right curve, right side.
+    return sampleCurve((t) => {
+      const q = t * 4, k = Math.min(3, Math.floor(q)), f = q - k;
+      let p: Pt;
+      if (k === 0) p = [-w, -side * f];
+      else if (k === 1) p = cubic(L, [-w, -side - 90], [-w * 0.32, -top + 46], A, f);
+      else if (k === 2) p = cubic(A, [w * 0.32, -top + 46], [w, -side - 90], R, f);
+      else p = [w, -side * (1 - f)];
+      return [p[0], p[1] + off];
+    }, 800);
+  };
+  const outer = arch(ARCH_W, ARCH_SIDE, ARCH_TOP);
+  const inner = arch(ARCH_W - 14, ARCH_SIDE, ARCH_TOP - 22);
+  const step = outer.total / (count - 1);
+  const points = Array.from({ length: count }, (_, k) => outer.point(Math.min(k * step, outer.total)));
+  const outline = Array.from({ length: 13 }, (_, k) => outer.point((k * outer.total) / 12));
+  const lamp: Pt = [off - ARCH_TOP + 22, off - ARCH_TOP + 72];
+  return { points, outline, path: outer.path(), inner: inner.path(), lamp, chain: vy === 1 ? `M0 ${BUTTON / 2} L0 ${ARCH_HANG}` : null };
 }
