@@ -91,13 +91,13 @@ export function SiteHeader({ itemCount = 0, userEmail, onSignOut, tone = "light"
 export function SiteFooter() {
   const { t } = useLang();
   return (
-    <footer className="bg-brand-ink px-5 py-10 text-brand-cream sm:px-8">
-      <div className="mx-auto flex max-w-7xl flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
+    <footer className="bg-brand-ink px-4 py-7 text-brand-cream sm:px-8 sm:py-8">
+      <div className="mx-auto flex max-w-7xl flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="text-center sm:text-left">
-          <SiteImg slot="logo" alt="MAQAMY Living Concepts" className="mx-auto w-48 brightness-0 invert sm:mx-0" />
-          <p className="type-footer mt-5 text-xs uppercase text-brand-cream/60">MAQAMY Living Concepts © 2026</p>
+          <SiteImg slot="logo" alt="MAQAMY Living Concepts" className="mx-auto w-32 brightness-0 invert sm:mx-0 sm:w-36" />
+          <p className="type-footer mt-3 text-[10px] uppercase tracking-[0.12em] text-brand-cream/60">MAQAMY Living Concepts © 2026</p>
         </div>
-        <div className="flex flex-wrap gap-6 text-sm text-brand-cream/70 [&>a]:-my-3 [&>a]:py-3">
+        <div className="flex flex-nowrap justify-center gap-x-3 whitespace-nowrap text-[11px] text-brand-cream/70 sm:gap-x-6 sm:text-sm [&>a]:-my-3 [&>a]:py-3">
           <Link to="/story">{t("Philosophy", "Falsafah")}</Link><Link to="/collections">{t("Collections", "Koleksi")}</Link><Link to="/taalim">Taalim</Link><Link to="/cart">{t("Cart", "Troli")}</Link><Link to="/orders">{t("My orders", "Pesanan saya")}</Link><Link to="/privacy">{t("Privacy", "Privasi")}</Link>
         </div>
       </div>
