@@ -206,8 +206,12 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
         })}
 
         {/* Dial text */}
-        <text x={C} y={C - 70} textAnchor="middle" fontSize="15" letterSpacing="4.5" fill="#1a1407" className="font-display">MAQAMY</text>
-        <text x={C} y={C + 118} textAnchor="middle" fontSize="5" letterSpacing="2" fill="#3a2c10">MADE IN MALAYSIA</text>
+        {/* Brand mark, centred in the open space between 12 o'clock and the sub-dials */}
+        <text x={C + 3} y={C - 57} textAnchor="middle" fontSize="15" letterSpacing="4.5" fill="#1a1407" className="font-display">
+          MAQAMY<tspan fontSize="4.5" letterSpacing="0.3" dy="-7.5" fontFamily="Georgia, serif">TM</tspan>
+        </text>
+        {/* Centred between the tourbillon and the minute track */}
+        <text x={C} y={C + 113} textAnchor="middle" fontSize="5" letterSpacing="2" fill="#3a2c10">MADE IN MALAYSIA</text>
 
         {/* Sub-dial 9: Makkah time */}
         <SubDial cx={C - 64} cy={C} label="MAKKAH">
