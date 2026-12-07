@@ -1,7 +1,10 @@
+import { useState } from "react";
+
 /**
  * MAQAMY chronograph-style watch face (original design): polished gold case
  * with crown and pushers, black engraved bezel, champagne sunburst dial,
- * three black sub-dials (Makkah time · Hijri day · running seconds) and gold
+ * two black sub-dials (Makkah time · Hijri day), a one-minute tourbillon at 6
+ * that shows the running seconds, and gold
  * sword hands. Shows Malaysia time.
  */
 
@@ -43,6 +46,77 @@ function SubHand({ cx, cy, deg, length, width = 1.6 }: { cx: number; cy: number;
     <g transform={`rotate(${deg} ${cx} ${cy})`}>
       <rect x={cx - width / 2} y={cy - length} width={width} height={length + 5} rx={width / 2} fill="#e9cf8a" />
       <circle cx={cx} cy={cy} r="2.6" fill="url(#mw-polish)" />
+    </g>
+  );
+}
+
+/**
+ * Open-worked one-minute tourbillon: the cage turns once a minute (its arrow
+ * reads the seconds on the outer ring) while the balance wheel swings inside.
+ * Both run as CSS animations, so they stay smooth between the 1 s clock ticks.
+ */
+function Tourbillon({ cx, cy, startSec }: { cx: number; cy: number; startSec: number }) {
+  // Fix the start offset once, so later re-renders don't restart the animation.
+  const [delay] = useState(() => -startSec);
+  const origin = { transformOrigin: `${cx}px ${cy}px`, transformBox: "view-box" as const };
+  const arm = (deg: number) => {
+    const [x1, y1] = pt(cx, cy, 5, deg - 22), [x2, y2] = pt(cx, cy, 5, deg + 22);
+    const [x3, y3] = pt(cx, cy, 21, deg + 9), [x4, y4] = pt(cx, cy, 21, deg - 9);
+    return `M${x1} ${y1} Q${pt(cx, cy, 13, deg)[0]} ${pt(cx, cy, 13, deg)[1]} ${x4} ${y4} L${x3} ${y3} Q${pt(cx, cy, 13, deg)[0]} ${pt(cx, cy, 13, deg)[1]} ${x2} ${y2} Z`;
+  };
+  // Hairspring: a tight spiral.
+  const spring = Array.from({ length: 120 }, (_, i) => {
+    const a = i * 12, r = 2 + i * 0.06;
+    const [x, y] = pt(cx, cy, r, a);
+    return `${i ? "L" : "M"}${x.toFixed(2)} ${y.toFixed(2)}`;
+  }).join(" ");
+  return (
+    <g>
+      <style>{`
+        @keyframes mw-cage { to { transform: rotate(360deg); } }
+        @keyframes mw-balance { from { transform: rotate(-220deg); } to { transform: rotate(220deg); } }
+        .mw-cage { animation: mw-cage 60s linear infinite; }
+        .mw-balance { animation: mw-balance 0.42s cubic-bezier(0.45,0,0.55,1) infinite alternate; }
+        @media (prefers-reduced-motion: reduce) { .mw-balance { animation: none; } }
+      `}</style>
+      {/* Aperture: polished chamfer, dark movement plate with circular graining */}
+      <circle cx={cx} cy={cy} r="35" fill="url(#mw-polish)" />
+      <circle cx={cx} cy={cy} r="33" fill="url(#mw-sub)" />
+      {[29, 26, 23, 20, 17].map((r) => <circle key={r} cx={cx} cy={cy} r={r} fill="none" stroke="#ffffff" strokeOpacity="0.045" strokeWidth="1.4" />)}
+      {/* Seconds ring */}
+      {Array.from({ length: 60 }, (_, i) => {
+        const long = i % 5 === 0;
+        const [x1, y1] = pt(cx, cy, 32, i * 6), [x2, y2] = pt(cx, cy, long ? 28.5 : 30.3, i * 6);
+        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#e9cf8a" strokeOpacity={long ? 0.95 : 0.6} strokeWidth={long ? 0.9 : 0.45} />;
+      })}
+
+      <g className="mw-cage" style={{ ...origin, animationDelay: `${delay}s` }}>
+        {/* Balance wheel with screws, spokes and blued hairspring */}
+        <g className="mw-balance" style={origin}>
+          <circle cx={cx} cy={cy} r="14" fill="none" stroke="url(#mw-polish)" strokeWidth="2.4" />
+          {[0, 90, 180, 270].map((d) => {
+            const [x, y] = pt(cx, cy, 14, d + 45);
+            const [sx, sy] = pt(cx, cy, 13, d);
+            return (
+              <g key={d}>
+                <line x1={cx} y1={cy} x2={sx} y2={sy} stroke="#d8b25d" strokeWidth="1.1" />
+                <circle cx={x} cy={y} r="1.5" fill="#f1d98f" stroke="#6f4f17" strokeWidth="0.3" />
+              </g>
+            );
+          })}
+        </g>
+        <path d={spring} fill="none" stroke="#5b7fb8" strokeWidth="0.45" opacity="0.9" />
+        {/* Cage: ring and three polished arms */}
+        <circle cx={cx} cy={cy} r="21.5" fill="none" stroke="url(#mw-polish)" strokeWidth="1.6" />
+        {[0, 120, 240].map((d) => <path key={d} d={arm(d)} fill="url(#mw-polish)" stroke="#6f4f17" strokeWidth="0.3" />)}
+        {[120, 240].map((d) => { const [x, y] = pt(cx, cy, 17, d); return <circle key={d} cx={x} cy={y} r="1.2" fill="#a8123a" />; })}
+        {/* Seconds arrow on the cage */}
+        {(() => { const [tx, ty] = pt(cx, cy, 28, 0), [lx, ly] = pt(cx, cy, 23, -5), [rx, ry] = pt(cx, cy, 23, 5); return <path d={`M${tx} ${ty} L${lx} ${ly} L${rx} ${ry} Z`} fill="#f1d98f" />; })()}
+        {/* Centre jewel in a gold chaton */}
+        <circle cx={cx} cy={cy} r="4.6" fill="url(#mw-polish)" stroke="#6f4f17" strokeWidth="0.4" />
+        <circle cx={cx} cy={cy} r="2.1" fill="#b0123a" />
+        <circle cx={cx - 0.6} cy={cy - 0.7} r="0.6" fill="#ffffff" opacity="0.7" />
+      </g>
     </g>
   );
 }
@@ -166,11 +240,8 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
           {hijriDay ? <SubHand cx={C + 64} cy={C} deg={(hijriDay / 30) * 360} length={24} /> : null}
         </SubDial>
 
-        {/* Sub-dial 6: running seconds */}
-        <SubDial cx={C} cy={C + 64} label="SEC">
-          {Array.from({ length: 12 }, (_, i) => { const [x1, y1] = pt(C, C + 64, 30, i * 30); const [x2, y2] = pt(C, C + 64, i % 3 === 0 ? 24 : 27, i * 30); return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#e9cf8a" strokeWidth={i % 3 === 0 ? 1.4 : 0.7} />; })}
-          <SubHand cx={C} cy={C + 64} deg={my.s * 6} length={24} width={1.2} />
-        </SubDial>
+        {/* Aperture at 6: a one-minute tourbillon; its cage pointer shows the seconds. */}
+        <Tourbillon cx={C} cy={C + 64} startSec={my.s + my.ms / 1000} />
 
         {/* Main hands (Malaysia time) */}
         <SwordHand deg={hourDeg} length={84} width={11} tail={14} />
