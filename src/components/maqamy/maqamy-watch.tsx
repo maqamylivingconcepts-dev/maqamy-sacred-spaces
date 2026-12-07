@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
+import { DEFAULT_SKY_TIMES, SKY, SKY_PHASES, moonPhase, skyAt, type SkyPhase, type SkyState, type SkyTimes } from "@/lib/watch-sky";
+
 /**
  * MAQAMY watch face (original design): polished gold case, black engraved bezel, champagne sunburst dial,
  * two black sub-dials (Makkah time · Hijri day), a one-minute tourbillon at 6
@@ -195,11 +197,39 @@ const STARS = (() => {
   });
 })();
 
+/** Soft clouds that drift with the sky (angle on the ring, size). */
+const CLOUDS = (() => {
+  const rnd = seeded(733);
+  return Array.from({ length: 7 }, () => ({ a: rnd() * 360, r: 155 + rnd() * 9, w: 9 + rnd() * 7 }));
+})();
+
+/** Moon at about 10:30 on the bezel, lit to the real phase from the Hijri day. */
+function Moon({ day, opacity }: { day: number; opacity: number }) {
+  const [x, y] = pt(C, C, 160, 315);
+  const r = 7.5;
+  const { lit, waxing } = moonPhase(day);
+  const rx = r * Math.abs(1 - 2 * lit);
+  const top = `${x} ${y - r}`, bottom = `${x} ${y + r}`;
+  const litPath = waxing
+    ? `M${top} A${r} ${r} 0 0 1 ${bottom} A${rx} ${r} 0 0 ${lit < 0.5 ? 0 : 1} ${top} Z`
+    : `M${top} A${r} ${r} 0 0 0 ${bottom} A${rx} ${r} 0 0 ${lit < 0.5 ? 1 : 0} ${top} Z`;
+  return (
+    <g opacity={opacity}>
+      <circle cx={x} cy={y} r={r * 2.2} fill="#fff6dc" opacity={0.12 + 0.18 * lit} filter="url(#mw-haze)" />
+      {/* Earthshine: the dark part of the moon, faintly visible */}
+      <circle cx={x} cy={y} r={r} fill="#3a4670" opacity="0.55" />
+      <path d={litPath} fill="#fbf1d2" />
+    </g>
+  );
+}
+
 /**
- * Night sky in the black bezel: a deep blue glow, faint haze and twinkling
- * stars; the whole sky turns slowly, in a seamless loop.
+ * The sky in the bezel, following the day: night with twinkling stars and the
+ * moon, dawn, a clear day with the sun and drifting clouds, a warm afternoon,
+ * sunset and dusk. The stars and clouds turn slowly, in a seamless loop.
  */
-function NightSky() {
+function Sky({ sky, hijriDay }: { sky: SkyState; hijriDay: number | null }) {
+  const [sx, sy] = pt(C, C, 160, 45);
   return (
     <g pointerEvents="none">
       <style>{`
@@ -210,29 +240,63 @@ function NightSky() {
         @media (prefers-reduced-motion: reduce) { .mw-star, .mw-sky { animation: none; } }
       `}</style>
       <defs>
-        <radialGradient id="mw-night" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0.84" stopColor="#0d1a3a" stopOpacity="0.7" />
-          <stop offset="0.93" stopColor="#0a1430" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#05070f" stopOpacity="0.2" />
+        <linearGradient id="mw-skygrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={sky.top} /><stop offset="0.5" stopColor={sky.mid} /><stop offset="1" stopColor={sky.bottom} />
+        </linearGradient>
+        <radialGradient id="mw-ringshade" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0.86" stopColor="#000000" stopOpacity="0.35" />
+          <stop offset="0.93" stopColor="#000000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000000" stopOpacity="0.45" />
         </radialGradient>
-        <filter id="mw-haze" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5" /></filter>
+        <filter id="mw-haze" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" /></filter>
+        <filter id="mw-cloud" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" /></filter>
         <mask id="mw-ring"><circle cx={C} cy={C} r="172" fill="#fff" /><circle cx={C} cy={C} r="148" fill="#000" /></mask>
       </defs>
       <g mask="url(#mw-ring)">
-        <circle cx={C} cy={C} r="172" fill="url(#mw-night)" />
+        <circle cx={C} cy={C} r="172" fill="url(#mw-skygrad)" opacity="0.92" />
+        {sky.sun > 0.01 ? (
+          <g opacity={sky.sun}>
+            <circle cx={sx} cy={sy} r="16" fill="#fff1c2" opacity="0.35" filter="url(#mw-haze)" />
+            <circle cx={sx} cy={sy} r="5.5" fill="#fff6d8" />
+          </g>
+        ) : null}
+        {sky.moon > 0.01 && hijriDay ? <Moon day={hijriDay} opacity={sky.moon} /> : null}
         <g className="mw-sky">
-          {/* Faint milky haze */}
-          <ellipse cx={C - 120} cy={C - 95} rx="40" ry="14" transform={`rotate(-38 ${C - 120} ${C - 95})`} fill="#6f86c9" opacity="0.18" filter="url(#mw-haze)" />
-          <ellipse cx={C + 125} cy={C + 90} rx="44" ry="13" transform={`rotate(-38 ${C + 125} ${C + 90})`} fill="#8b74c4" opacity="0.14" filter="url(#mw-haze)" />
-          {STARS.map((st, i) => (
-            <g key={i} className="mw-star" style={{ ["--d" as string]: `${st.dur}s`, ["--w" as string]: `${st.delay}s` }}>
-              <circle cx={st.x} cy={st.y} r={st.size} fill={i % 4 === 0 ? "#fde9b4" : "#ffffff"} />
-              {st.big ? (
-                <path d={`M${st.x - 3} ${st.y} H${st.x + 3} M${st.x} ${st.y - 3} V${st.y + 3}`} stroke="#ffffff" strokeWidth="0.35" strokeLinecap="round" opacity="0.85" />
-              ) : null}
+          {sky.haze > 0.005 ? (
+            <g opacity={sky.haze / 0.18}>
+              {/* Faint milky haze */}
+              <ellipse cx={C - 120} cy={C - 95} rx="40" ry="14" transform={`rotate(-38 ${C - 120} ${C - 95})`} fill="#6f86c9" opacity="0.18" filter="url(#mw-haze)" />
+              <ellipse cx={C + 125} cy={C + 90} rx="44" ry="13" transform={`rotate(-38 ${C + 125} ${C + 90})`} fill="#8b74c4" opacity="0.14" filter="url(#mw-haze)" />
             </g>
-          ))}
+          ) : null}
+          {sky.clouds > 0.01 ? (
+            <g opacity={sky.clouds} filter="url(#mw-cloud)">
+              {CLOUDS.map((c, i) => {
+                const [x, y] = pt(C, C, c.r, c.a);
+                return (
+                  <g key={i} transform={`rotate(${c.a + 90} ${x} ${y})`}>
+                    <ellipse cx={x} cy={y} rx={c.w} ry={c.w * 0.32} fill="#ffffff" />
+                    <ellipse cx={x - c.w * 0.3} cy={y - c.w * 0.18} rx={c.w * 0.45} ry={c.w * 0.3} fill="#ffffff" />
+                    <ellipse cx={x + c.w * 0.25} cy={y - c.w * 0.22} rx={c.w * 0.38} ry={c.w * 0.28} fill="#ffffff" />
+                  </g>
+                );
+              })}
+            </g>
+          ) : null}
+          {sky.stars > 0.01 ? (
+            <g opacity={sky.stars}>
+              {STARS.map((st, i) => (
+                <g key={i} className="mw-star" style={{ ["--d" as string]: `${st.dur}s`, ["--w" as string]: `${st.delay}s` }}>
+                  <circle cx={st.x} cy={st.y} r={st.size} fill={i % 4 === 0 ? "#fde9b4" : "#ffffff"} />
+                  {st.big ? (
+                    <path d={`M${st.x - 3} ${st.y} H${st.x + 3} M${st.x} ${st.y - 3} V${st.y + 3}`} stroke="#ffffff" strokeWidth="0.35" strokeLinecap="round" opacity="0.85" />
+                  ) : null}
+                </g>
+              ))}
+            </g>
+          ) : null}
         </g>
+        <circle cx={C} cy={C} r="172" fill="url(#mw-ringshade)" />
       </g>
     </g>
   );
@@ -269,14 +333,22 @@ function GlassBubble({ id, cx, cy, r, lightDeg = -36 }: { id: string; cx: number
   );
 }
 
-export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: number | null; label: string }) {
+export function MaqamyWatch({ now, hijriDay, label, skyTimes }: { now: Date; hijriDay: number | null; label: string; skyTimes?: SkyTimes | null }) {
   const my0 = timeIn(now, "Asia/Kuala_Lumpur");
   // `?watch=white|rose|yellow` previews a metal; otherwise it follows the hour.
+  // `?sky=night|dawn|sunrise|day|afternoon|sunset|dusk` previews a sky.
   const [preview, setPreview] = useState<WatchMetal | null>(null);
+  const [skyPreview, setSkyPreview] = useState<SkyPhase | null>(null);
+  const [moonDay, setMoonDay] = useState<number | null>(null);
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("watch");
-    if (q === "white" || q === "rose" || q === "yellow") setPreview(q);
+    const q = new URLSearchParams(window.location.search);
+    const w = q.get("watch"), k = q.get("sky");
+    if (w === "white" || w === "rose" || w === "yellow") setPreview(w);
+    if (SKY_PHASES.includes(k as SkyPhase)) setSkyPreview(k as SkyPhase);
+    const md = Number(q.get("moon"));
+    if (md >= 1 && md <= 30) setMoonDay(md);
   }, []);
+  const sky = skyPreview ? SKY[skyPreview] : skyAt(my0.h * 60 + my0.m + my0.s / 60, skyTimes ?? DEFAULT_SKY_TIMES);
   const P = PALETTES[preview ?? metalForHour(my0.h)];
   const my = my0;
   const mk = timeIn(now, "Asia/Riyadh");
@@ -362,7 +434,7 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
 
         {/* Black bezel, engraved in gold */}
         <circle cx={C} cy={C} r="172" fill="url(#mw-bezel)" />
-        <NightSky />
+        <Sky sky={sky} hijriDay={moonDay ?? hijriDay} />
         {Array.from({ length: 60 }, (_, i) => {
           const d = i * 6;
           if (i % 5 === 0) return null;

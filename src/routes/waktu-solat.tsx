@@ -63,7 +63,7 @@ function WatchPage() {
   return (
     <PrayerAppShell active="watch" zone={zone} onZone={setZone}>
       <section className="flex flex-col items-center pt-6 text-center">
-        <MaqamyWatch now={now} hijriDay={hijriDay} label={t(`Time in Malaysia ${pad(my.h)}:${pad(my.m)}`, `Waktu Malaysia ${pad(my.h)}:${pad(my.m)}`)} />
+        <MaqamyWatch now={now} hijriDay={hijriDay} skyTimes={today} label={t(`Time in Malaysia ${pad(my.h)}:${pad(my.m)}`, `Waktu Malaysia ${pad(my.h)}:${pad(my.m)}`)} />
 
         <div className="mt-5 grid w-full max-w-md grid-cols-2 divide-x divide-brand-gold/25 border-y border-brand-gold/25">
           {HOLY_CITIES.map((city) => (
