@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
 /**
  * MAQAMY watch face (original design): polished gold case, black engraved bezel, champagne sunburst dial,
  * two black sub-dials (Makkah time · Hijri day), a one-minute tourbillon at 6
  * that shows the running seconds, and gold
- * sword hands. Shows Malaysia time.
+ * sword hands. Shows Malaysia time. The metal follows the hour: white gold
+ * (7–13), rose gold (14–22), yellow gold otherwise.
  */
 
 const C = 200;
@@ -13,6 +14,45 @@ const TB_R = 47;
 const TB_Y = C + 68;
 const rad = (deg: number) => (deg * Math.PI) / 180;
 const pt = (cx: number, cy: number, r: number, deg: number) => [cx + r * Math.sin(rad(deg)), cy - r * Math.cos(rad(deg))] as const;
+
+
+/* ---------- Metal themes ---------- */
+
+type Palette = Record<"p1" | "p2" | "p3" | "p4" | "p5" | "d1" | "d2" | "d3" | "accent" | "accent2" | "bright" | "edge" | "edge2" | "ray" | "text" | "ink" | "rim" | "shadow" | "glow" | "light", string>;
+export type WatchMetal = "white" | "rose" | "yellow";
+
+const PALETTES: Record<WatchMetal, Palette> = {
+  yellow: {
+    p1: "#fbeab6", p2: "#d8b25d", p3: "#9c7428", p4: "#e2c06d", p5: "#8a6420",
+    d1: "#f4e2ae", d2: "#dcc17c", d3: "#a9853f",
+    accent: "#e9cf8a", accent2: "#d9b867", bright: "#f1d98f",
+    edge: "#6f4f17", edge2: "#7a5a1e", ray: "#6d5220", text: "#3a2c10", ink: "#1a1407",
+    rim: "#fff3cf", shadow: "#1d1404", glow: "#fff1c4", light: "#fff8e1",
+  },
+  white: {
+    p1: "#ffffff", p2: "#d3d7dd", p3: "#959ba4", p4: "#e7e9ee", p5: "#80868f",
+    d1: "#f7f8fa", d2: "#e2e5e9", d3: "#b3b8c0",
+    accent: "#e9ecf1", accent2: "#cfd4db", bright: "#f5f7fa",
+    edge: "#5c6169", edge2: "#686d76", ray: "#7b8089", text: "#363a40", ink: "#15171a",
+    rim: "#ffffff", shadow: "#101216", glow: "#ffffff", light: "#f3f7ff",
+  },
+  rose: {
+    p1: "#fde4d8", p2: "#dfa28a", p3: "#a5624b", p4: "#eebda7", p5: "#8c513e",
+    d1: "#f8e2d8", d2: "#e9c1b0", d3: "#ba8673",
+    accent: "#f3cbb8", accent2: "#e2ab95", bright: "#f8d9ca",
+    edge: "#6c3929", edge2: "#7b4332", ray: "#7a4a3b", text: "#4a2a20", ink: "#24130e",
+    rim: "#ffeae0", shadow: "#20100b", glow: "#ffe8dd", light: "#fff2eb",
+  },
+};
+
+/** Metal by the hour in Malaysia: 7–13 white gold, 14–22 rose gold, otherwise yellow gold. */
+export function metalForHour(h: number): WatchMetal {
+  if (h >= 7 && h <= 13) return "white";
+  if (h >= 14 && h <= 22) return "rose";
+  return "yellow";
+}
+
+const WatchPalette = createContext<Palette>(PALETTES.yellow);
 
 type Time = { h: number; m: number; s: number; ms: number };
 
@@ -23,30 +63,33 @@ function timeIn(date: Date, timeZone: string): Time {
 
 /** Sword hand with a black inlay, pointing up before rotation. */
 function SwordHand({ deg, length, width, tail, shadow }: { deg: number; length: number; width: number; tail: number; shadow: string }) {
+  const P = useContext(WatchPalette);
   const w = width / 2;
   return (
     <g transform={`rotate(${deg} ${C} ${C})`} filter={`url(#${shadow})`}>
-      <path d={`M${C} ${C - length} L${C + w} ${C - length + 18} L${C + w * 0.8} ${C + tail} L${C - w * 0.8} ${C + tail} L${C - w} ${C - length + 18} Z`} fill="url(#mw-polish)" stroke="#7a5a1e" strokeWidth="0.6" />
+      <path d={`M${C} ${C - length} L${C + w} ${C - length + 18} L${C + w * 0.8} ${C + tail} L${C - w * 0.8} ${C + tail} L${C - w} ${C - length + 18} Z`} fill="url(#mw-polish)" stroke={P.edge2} strokeWidth="0.6" />
       <path d={`M${C} ${C - length + 12} L${C + w * 0.42} ${C - length + 24} L${C + w * 0.3} ${C - 14} L${C - w * 0.3} ${C - 14} L${C - w * 0.42} ${C - length + 24} Z`} fill="#141414" />
     </g>
   );
 }
 
 function SubDial({ cx, cy, label, children }: { cx: number; cy: number; label: string; children: React.ReactNode }) {
+  const P = useContext(WatchPalette);
   return (
     <g>
       <circle cx={cx} cy={cy} r="33" fill="url(#mw-sub)" stroke="url(#mw-polish)" strokeWidth="1.8" />
       {[26, 20, 14].map((r) => <circle key={r} cx={cx} cy={cy} r={r} fill="none" stroke="#ffffff" strokeOpacity="0.05" />)}
-      <text x={cx} y={cy + 17} textAnchor="middle" fontSize="5" letterSpacing="1.2" fill="#d9b867">{label}</text>
+      <text x={cx} y={cy + 17} textAnchor="middle" fontSize="5" letterSpacing="1.2" fill={P.accent2}>{label}</text>
       {children}
     </g>
   );
 }
 
 function SubHand({ cx, cy, deg, length, width = 1.6 }: { cx: number; cy: number; deg: number; length: number; width?: number }) {
+  const P = useContext(WatchPalette);
   return (
     <g transform={`rotate(${deg} ${cx} ${cy})`}>
-      <rect x={cx - width / 2} y={cy - length} width={width} height={length + 5} rx={width / 2} fill="#e9cf8a" />
+      <rect x={cx - width / 2} y={cy - length} width={width} height={length + 5} rx={width / 2} fill={P.accent} />
       <circle cx={cx} cy={cy} r="2.6" fill="url(#mw-polish)" />
     </g>
   );
@@ -58,6 +101,7 @@ function SubHand({ cx, cy, deg, length, width = 1.6 }: { cx: number; cy: number;
  * Both run as CSS animations, so they stay smooth between the 1 s clock ticks.
  */
 function Tourbillon({ cx, cy, startSec }: { cx: number; cy: number; startSec: number }) {
+  const P = useContext(WatchPalette);
   // Fix the start offset once, so later re-renders don't restart the animation.
   const [delay] = useState(() => -startSec);
   const origin = { transformOrigin: `${cx}px ${cy}px`, transformBox: "view-box" as const };
@@ -89,7 +133,7 @@ function Tourbillon({ cx, cy, startSec }: { cx: number; cy: number; startSec: nu
       {Array.from({ length: 60 }, (_, i) => {
         const long = i % 5 === 0;
         const [x1, y1] = pt(cx, cy, 32, i * 6), [x2, y2] = pt(cx, cy, long ? 28.5 : 30.3, i * 6);
-        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#e9cf8a" strokeOpacity={long ? 0.95 : 0.6} strokeWidth={long ? 0.9 : 0.45} />;
+        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={P.accent} strokeOpacity={long ? 0.95 : 0.6} strokeWidth={long ? 0.9 : 0.45} />;
       })}
 
       <g className="mw-cage" style={{ ...origin, animationDelay: `${delay}s` }}>
@@ -101,8 +145,8 @@ function Tourbillon({ cx, cy, startSec }: { cx: number; cy: number; startSec: nu
             const [sx, sy] = pt(cx, cy, 13, d);
             return (
               <g key={d}>
-                <line x1={cx} y1={cy} x2={sx} y2={sy} stroke="#d8b25d" strokeWidth="1.1" />
-                <circle cx={x} cy={y} r="1.5" fill="#f1d98f" stroke="#6f4f17" strokeWidth="0.3" />
+                <line x1={cx} y1={cy} x2={sx} y2={sy} stroke={P.p2} strokeWidth="1.1" />
+                <circle cx={x} cy={y} r="1.5" fill={P.bright} stroke={P.edge} strokeWidth="0.3" />
               </g>
             );
           })}
@@ -110,12 +154,12 @@ function Tourbillon({ cx, cy, startSec }: { cx: number; cy: number; startSec: nu
         <path d={spring} fill="none" stroke="#5b7fb8" strokeWidth="0.45" opacity="0.9" />
         {/* Cage: ring and three polished arms */}
         <circle cx={cx} cy={cy} r="21.5" fill="none" stroke="url(#mw-polish)" strokeWidth="1.6" />
-        {[0, 120, 240].map((d) => <path key={d} d={arm(d)} fill="url(#mw-polish)" stroke="#6f4f17" strokeWidth="0.3" />)}
+        {[0, 120, 240].map((d) => <path key={d} d={arm(d)} fill="url(#mw-polish)" stroke={P.edge} strokeWidth="0.3" />)}
         {[120, 240].map((d) => { const [x, y] = pt(cx, cy, 17, d); return <circle key={d} cx={x} cy={y} r="1.2" fill="#a8123a" />; })}
         {/* Seconds arrow on the cage */}
-        {(() => { const [tx, ty] = pt(cx, cy, 28, 0), [lx, ly] = pt(cx, cy, 23, -5), [rx, ry] = pt(cx, cy, 23, 5); return <path d={`M${tx} ${ty} L${lx} ${ly} L${rx} ${ry} Z`} fill="#f1d98f" />; })()}
+        {(() => { const [tx, ty] = pt(cx, cy, 28, 0), [lx, ly] = pt(cx, cy, 23, -5), [rx, ry] = pt(cx, cy, 23, 5); return <path d={`M${tx} ${ty} L${lx} ${ly} L${rx} ${ry} Z`} fill={P.bright} />; })()}
         {/* Centre jewel in a gold chaton */}
-        <circle cx={cx} cy={cy} r="4.6" fill="url(#mw-polish)" stroke="#6f4f17" strokeWidth="0.4" />
+        <circle cx={cx} cy={cy} r="4.6" fill="url(#mw-polish)" stroke={P.edge} strokeWidth="0.4" />
         <circle cx={cx} cy={cy} r="2.1" fill="#b0123a" />
         <circle cx={cx - 0.6} cy={cy - 0.7} r="0.6" fill="#ffffff" opacity="0.7" />
       </g>
@@ -226,7 +270,15 @@ function GlassBubble({ id, cx, cy, r, lightDeg = -36 }: { id: string; cx: number
 }
 
 export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: number | null; label: string }) {
-  const my = timeIn(now, "Asia/Kuala_Lumpur");
+  const my0 = timeIn(now, "Asia/Kuala_Lumpur");
+  // `?watch=white|rose|yellow` previews a metal; otherwise it follows the hour.
+  const [preview, setPreview] = useState<WatchMetal | null>(null);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("watch");
+    if (q === "white" || q === "rose" || q === "yellow") setPreview(q);
+  }, []);
+  const P = PALETTES[preview ?? metalForHour(my0.h)];
+  const my = my0;
   const mk = timeIn(now, "Asia/Riyadh");
   const hourDeg = (my.h % 12) * 30 + my.m / 2;
   const minDeg = my.m * 6 + my.s / 10;
@@ -259,14 +311,15 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
   ];
 
   return (
+    <WatchPalette.Provider value={P}>
     <div className="mx-auto aspect-square w-full max-w-[22rem]">
       <svg viewBox="0 0 410 400" className="h-full w-full overflow-visible" role="img" aria-label={label}>
         <defs>
           <linearGradient id="mw-polish" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#fbeab6" /><stop offset="0.28" stopColor="#d8b25d" /><stop offset="0.5" stopColor="#9c7428" /><stop offset="0.72" stopColor="#e2c06d" /><stop offset="1" stopColor="#8a6420" />
+            <stop offset="0" stopColor={P.p1} /><stop offset="0.28" stopColor={P.p2} /><stop offset="0.5" stopColor={P.p3} /><stop offset="0.72" stopColor={P.p4} /><stop offset="1" stopColor={P.p5} />
           </linearGradient>
           <radialGradient id="mw-dial" cx="0.42" cy="0.38" r="0.75">
-            <stop offset="0" stopColor="#f4e2ae" /><stop offset="0.45" stopColor="#dcc17c" /><stop offset="1" stopColor="#a9853f" />
+            <stop offset="0" stopColor={P.d1} /><stop offset="0.45" stopColor={P.d2} /><stop offset="1" stopColor={P.d3} />
           </radialGradient>
           <radialGradient id="mw-sub" cx="0.4" cy="0.35" r="0.8">
             <stop offset="0" stopColor="#2b2b2b" /><stop offset="1" stopColor="#0a0a0a" />
@@ -291,7 +344,7 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
           </radialGradient>
           {shadows.map((f) => (
             <filter key={f.id} id={f.id} x="-40%" y="-40%" width="180%" height="180%">
-              <feDropShadow dx={f.d[0].toFixed(2)} dy={f.d[1].toFixed(2)} stdDeviation={f.blur} floodColor="#1d1404" floodOpacity="0.5" />
+              <feDropShadow dx={f.d[0].toFixed(2)} dy={f.d[1].toFixed(2)} stdDeviation={f.blur} floodColor={P.shadow} floodOpacity="0.5" />
             </filter>
           ))}
           <filter id="mw-glow" x="-200%" y="-10%" width="500%" height="120%">
@@ -299,13 +352,13 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
             <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
           </filter>
           <radialGradient id="mw-light" cx="0.5" cy="0.5" r="0.5">
-            <stop offset="0" stopColor="#fff8e1" stopOpacity="0.5" /><stop offset="1" stopColor="#fff8e1" stopOpacity="0" />
+            <stop offset="0" stopColor={P.light} stopOpacity="0.5" /><stop offset="1" stopColor={P.light} stopOpacity="0" />
           </radialGradient>
         </defs>
 
         {/* Case */}
         <circle cx={C} cy={C} r="184" fill="url(#mw-polish)" filter="url(#mw-case)" />
-        <circle cx={C} cy={C} r="178" fill="none" stroke="#fff3cf" strokeOpacity="0.5" strokeWidth="1" />
+        <circle cx={C} cy={C} r="178" fill="none" stroke={P.rim} strokeOpacity="0.5" strokeWidth="1" />
 
         {/* Black bezel, engraved in gold */}
         <circle cx={C} cy={C} r="172" fill="url(#mw-bezel)" />
@@ -314,31 +367,31 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
           const d = i * 6;
           if (i % 5 === 0) return null;
           const [x1, y1] = pt(C, C, 168, d); const [x2, y2] = pt(C, C, 163, d);
-          return <line key={d} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#d9b867" strokeWidth="0.8" strokeOpacity="0.7" />;
+          return <line key={d} x1={x1} y1={y1} x2={x2} y2={y2} stroke={P.accent2} strokeWidth="0.8" strokeOpacity="0.7" />;
         })}
         {Array.from({ length: 12 }, (_, i) => {
           const n = i * 5;
           const d = n * 6;
           if (n === 0) {
             const [x, y] = pt(C, C, 158, 0);
-            return <path key="tri" d={`M${x - 7} ${y - 6} L${x + 7} ${y - 6} L${x} ${y + 6} Z`} fill="#e9cf8a" />;
+            return <path key="tri" d={`M${x - 7} ${y - 6} L${x + 7} ${y - 6} L${x} ${y + 6} Z`} fill={P.accent} />;
           }
           const [x, y] = pt(C, C, 157, d);
-          return <text key={n} x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize="15" fill="#e9cf8a" className="font-display" transform={`rotate(${d > 90 && d < 270 ? d + 180 : d} ${x} ${y})`}>{String(n).padStart(2, "0")}</text>;
+          return <text key={n} x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize="15" fill={P.accent} className="font-display" transform={`rotate(${d > 90 && d < 270 ? d + 180 : d} ${x} ${y})`}>{String(n).padStart(2, "0")}</text>;
         })}
         <circle cx={C} cy={C} r="146" fill="none" stroke="url(#mw-polish)" strokeWidth="5" />
 
         {/* Champagne sunburst dial */}
         <circle cx={C} cy={C} r="140" fill="url(#mw-dial)" />
         <g clipPath="url(#mw-dial-clip)" opacity="0.18">
-          {Array.from({ length: 120 }, (_, i) => { const [x, y] = pt(C, C, 140, i * 3); return <line key={i} x1={C} y1={C} x2={x} y2={y} stroke={i % 2 ? "#ffffff" : "#6d5220"} strokeWidth="0.6" />; })}
+          {Array.from({ length: 120 }, (_, i) => { const [x, y] = pt(C, C, 140, i * 3); return <line key={i} x1={C} y1={C} x2={x} y2={y} stroke={i % 2 ? "#ffffff" : P.ray} strokeWidth="0.6" />; })}
         </g>
         {/* Minute track */}
         {Array.from({ length: 300 }, (_, i) => {
           const d = i * 1.2;
           const major = i % 25 === 0, minute = i % 5 === 0;
           const [x1, y1] = pt(C, C, 137, d); const [x2, y2] = pt(C, C, major ? 128 : minute ? 131 : 134, d);
-          return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#3a2c10" strokeWidth={major ? 1.4 : minute ? 0.9 : 0.4} strokeOpacity={minute ? 0.9 : 0.5} />;
+          return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={P.text} strokeWidth={major ? 1.4 : minute ? 0.9 : 0.4} strokeOpacity={minute ? 0.9 : 0.5} />;
         })}
 
         {/* Applied hour batons (sub-dials sit at 3, 6 and 9) */}
@@ -350,7 +403,7 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
             <g key={i} transform={`rotate(${d} ${C} ${C})`} filter="url(#mw-shadow)">
               {(pair ? [-6, 6] : [0]).map((dx) => (
                 <g key={dx}>
-                  <rect x={C + dx - 3.5} y={C - 124} width="7" height="26" rx="1.2" fill="url(#mw-polish)" stroke="#7a5a1e" strokeWidth="0.5" />
+                  <rect x={C + dx - 3.5} y={C - 124} width="7" height="26" rx="1.2" fill="url(#mw-polish)" stroke={P.edge2} strokeWidth="0.5" />
                   <rect x={C + dx - 1.3} y={C - 121} width="2.6" height="20" rx="1" fill="#141414" />
                 </g>
               ))}
@@ -365,15 +418,15 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
 
         {/* Dial text */}
         {/* Brand mark, centred in the open space between 12 o'clock and the sub-dials */}
-        <text x={C + 3} y={C - 57} textAnchor="middle" fontSize="15" letterSpacing="4.5" fill="#1a1407" className="font-display">
+        <text x={C + 3} y={C - 57} textAnchor="middle" fontSize="15" letterSpacing="4.5" fill={P.ink} className="font-display">
           MAQAMY<tspan fontSize="4.5" letterSpacing="0.3" dy="-7.5" fontFamily="Georgia, serif">TM</tspan>
         </text>
         {/* Under the brand mark */}
-        <text x={C} y={C - 46} textAnchor="middle" fontSize="5" letterSpacing="2" fill="#3a2c10">MADE IN MALAYSIA</text>
+        <text x={C} y={C - 46} textAnchor="middle" fontSize="5" letterSpacing="2" fill={P.text}>MADE IN MALAYSIA</text>
 
         {/* Sub-dial 9: Makkah time */}
         <SubDial cx={C - 64} cy={C} label="MAKKAH">
-          {Array.from({ length: 12 }, (_, i) => { const [x1, y1] = pt(C - 64, C, 30, i * 30); const [x2, y2] = pt(C - 64, C, i % 3 === 0 ? 24 : 27, i * 30); return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#e9cf8a" strokeWidth={i % 3 === 0 ? 1.4 : 0.7} />; })}
+          {Array.from({ length: 12 }, (_, i) => { const [x1, y1] = pt(C - 64, C, 30, i * 30); const [x2, y2] = pt(C - 64, C, i % 3 === 0 ? 24 : 27, i * 30); return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={P.accent} strokeWidth={i % 3 === 0 ? 1.4 : 0.7} />; })}
           <SubHand cx={C - 64} cy={C} deg={(mk.h % 12) * 30 + mk.m / 2} length={15} width={2.4} />
           <SubHand cx={C - 64} cy={C} deg={mk.m * 6} length={24} />
         </SubDial>
@@ -383,9 +436,9 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
           {[10, 20, 30].map((n) => {
             const d = (n / 30) * 360;
             const [x, y] = pt(C + 64, C, 22, d);
-            return <text key={n} x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize="6" fill="#e9cf8a">{n}</text>;
+            return <text key={n} x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize="6" fill={P.accent}>{n}</text>;
           })}
-          {Array.from({ length: 30 }, (_, i) => { const d = (i / 30) * 360; const [x1, y1] = pt(C + 64, C, 30, d); const [x2, y2] = pt(C + 64, C, 28, d); return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#e9cf8a" strokeWidth="0.6" />; })}
+          {Array.from({ length: 30 }, (_, i) => { const d = (i / 30) * 360; const [x1, y1] = pt(C + 64, C, 30, d); const [x2, y2] = pt(C + 64, C, 28, d); return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={P.accent} strokeWidth="0.6" />; })}
           {hijriDay ? <SubHand cx={C + 64} cy={C} deg={(hijriDay / 30) * 360} length={24} /> : null}
         </SubDial>
 
@@ -405,10 +458,10 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
         <SwordHand deg={minDeg} length={124} width={8.5} tail={18} shadow="mw-sh-min" />
         {/* Seconds hand: the light source, so it glows instead of casting a shadow */}
         <g transform={`rotate(${secDeg} ${C} ${C})`}>
-          <rect x={C - 0.8} y={C - 134} width="1.6" height="160" fill="#fff1c4" filter="url(#mw-glow)" opacity="0.9" />
+          <rect x={C - 0.8} y={C - 134} width="1.6" height="160" fill={P.glow} filter="url(#mw-glow)" opacity="0.9" />
           <rect x={C - 2.4} y={C + 10} width="4.8" height="18" rx="2.4" fill="url(#mw-polish)" />
         </g>
-        <circle cx={C} cy={C} r="7" fill="url(#mw-polish)" stroke="#6f4f17" strokeWidth="0.6" />
+        <circle cx={C} cy={C} r="7" fill="url(#mw-polish)" stroke={P.edge} strokeWidth="0.6" />
         <circle cx={C} cy={C} r="2.2" fill="#141414" />
 
         {/* Sapphire crystal: edge depth, rim light and reflections */}
@@ -419,5 +472,6 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
         <path d={`M${C - 128} ${C - 40} A140 140 0 0 1 ${C + 40} ${C - 128} A190 190 0 0 0 ${C - 128} ${C - 40} Z`} fill="url(#mw-glare)" />
       </svg>
     </div>
+    </WatchPalette.Provider>
   );
 }
