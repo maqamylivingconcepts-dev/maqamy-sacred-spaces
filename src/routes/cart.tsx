@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -108,7 +108,7 @@ function CartPage() {
               {paymentError ? <p role="alert" className="mx-auto mt-4 max-w-xl text-sm text-destructive">{paymentError}</p> : null}
               <Button variant="gold" className="mt-6" disabled={placing} onClick={() => void placeOrder()}>{placing ? t("Preparing payment…", "Menyediakan pembayaran…") : t("Retry payment", "Cuba pembayaran semula")} <ArrowRight /></Button>
             </div>
-          ) : cart.length === 0 ? <EmptyCart /> : (
+          ) : !userEmail ? <SignedOut /> : cart.length === 0 ? <EmptyCart /> : (
             <div className="mt-14 grid gap-10 lg:grid-cols-[1.4fr_0.6fr] lg:items-start">
               <div className="space-y-4">
                 {cart.map((item) => (
@@ -126,16 +126,9 @@ function CartPage() {
                 <p className="type-label text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold-soft">{t("Summary", "Ringkasan")}</p>
                 <div className="mt-8 flex items-baseline justify-between border-b border-brand-cream/20 pb-6"><span className="type-body text-sm">{t("Estimated total", "Anggaran jumlah")}</span><strong className="font-display text-4xl type-price">{formatRM(total)}+</strong></div>
                 <p className="type-body mt-5 text-xs leading-6 text-brand-cream/70">{t("You will receive an order number instantly, then complete payment securely on this page. Our team reviews every order before it is prepared.", "Anda akan menerima nombor pesanan serta-merta, kemudian lengkapkan pembayaran dengan selamat di halaman ini. Pasukan kami menyemak setiap pesanan sebelum ia disediakan.")}</p>
-                {userEmail ? <DeliveryDetailsForm details={details} /> : null}
+                <DeliveryDetailsForm details={details} />
                 {paymentError ? <p role="alert" className="mt-4 text-sm text-brand-cream">{paymentError}</p> : null}
-                {userEmail ? (
-                  <Button variant="gold" size="lg" className="mt-8 w-full" disabled={placing || !details.loaded} onClick={() => void placeOrder()}>{placing ? t("Preparing payment…", "Menyediakan pembayaran…") : t("Place order & pay", "Buat pesanan & bayar")} <ArrowRight /></Button>
-                ) : (
-                  <>
-                    <Button asChild variant="gold" size="lg" className="mt-8 w-full"><Link to="/auth" search={{ redirect: "/cart" }}>{t("Sign in to check out", "Log masuk untuk bayar")} <ArrowRight /></Link></Button>
-                    <p className="mt-3 text-center text-[11px] leading-5 text-brand-cream/65">{t("New here? Registering takes a minute, and your cart comes with you.", "Baru di sini? Pendaftaran hanya seminit, dan troli anda kekal bersama anda.")}</p>
-                  </>
-                )}
+                <Button variant="gold" size="lg" className="mt-8 w-full" disabled={placing || !details.loaded} onClick={() => void placeOrder()}>{placing ? t("Preparing payment…", "Menyediakan pembayaran…") : t("Place order & pay", "Buat pesanan & bayar")} <ArrowRight /></Button>
               </aside>
             </div>
           )}
@@ -146,37 +139,12 @@ function CartPage() {
   );
 }
 
+function SignedOut() { const { t } = useLang(); return <div className="mt-14 border-y border-brand-gold/25 py-20 text-center"><UserRound className="mx-auto size-9 text-brand-gold" /><h2 className="type-heading mt-5 font-display text-4xl font-light">{t("Your private cart begins with an account.", "Troli peribadi anda bermula dengan akaun.")}</h2><p className="type-body mx-auto mt-4 max-w-md text-sm leading-7 text-muted-foreground">{t("Register with your name and email to save your selections.", "Daftar dengan nama dan e-mel anda untuk menyimpan pilihan anda.")}</p><Button asChild variant="gold" size="lg" className="mt-7"><Link to="/auth" search={{ redirect: "/cart" }}>{t("Register or sign in", "Daftar atau log masuk")} <ArrowRight /></Link></Button></div>; }
 function EmptyCart() { const { t } = useLang(); return <div className="mt-14 border-y border-brand-gold/25 py-20 text-center"><ShoppingBag className="mx-auto size-9 text-brand-gold" /><h2 className="type-heading mt-5 font-display text-4xl font-light">{t("Your cart is ready for a collection.", "Troli anda sedia untuk sebuah koleksi.")}</h2><Button asChild variant="maqamy" size="lg" className="mt-7"><Link to="/collections">{t("Explore Collections", "Terokai Koleksi")} <ArrowRight /></Link></Button></div>; }
 
 function OrderPlaced({ number }: { number: string }) { const { t } = useLang(); return <div className="animate-fade-soft mt-14 border-y border-brand-gold/25 py-20 text-center"><p className="type-label text-xs font-semibold uppercase tracking-[0.3em] text-brand-gold">{t("Order received", "Pesanan diterima")}</p><h2 className="type-heading mt-5 font-display text-3xl font-light">{number}</h2><p className="type-body mx-auto mt-4 max-w-md text-sm leading-7 text-muted-foreground">{t("Thank you. Our team will review and approve your order shortly. Keep this number — you can follow every step on your orders page.", "Terima kasih. Pasukan kami akan menyemak dan meluluskan pesanan anda tidak lama lagi. Simpan nombor ini — anda boleh mengikuti setiap langkah di halaman pesanan anda.")}</p><Button asChild variant="gold" size="lg" className="mt-7"><Link to="/orders">{t("Track my orders", "Jejak pesanan saya")} <ArrowRight /></Link></Button></div>; }
 
-function OrderReturned({ orderNumber }: { orderNumber: string }) {
-  const { t } = useLang();
-  const next = [
-    t("Our team reviews and approves your order.", "Pasukan kami menyemak dan meluluskan pesanan anda."),
-    t("We prepare your prayer space and contact you to arrange delivery.", "Kami menyediakan ruang solat anda dan menghubungi anda untuk mengatur penghantaran."),
-    t("We deliver and install it in your home.", "Kami menghantar dan memasangnya di rumah anda."),
-  ];
-  return (
-    <div className="animate-fade-soft mt-14 border-y border-brand-gold/25 py-16 text-center">
-      <p className="type-label text-xs font-semibold uppercase tracking-[0.3em] text-brand-gold">{t("Payment complete · Thank you", "Pembayaran selesai · Terima kasih")}</p>
-      <h2 className="type-heading mt-5 font-display text-3xl font-light">{orderNumber}</h2>
-      <p className="type-body mx-auto mt-3 max-w-md text-sm leading-7 text-muted-foreground">{t("Your payment has been received. Keep this order number for reference.", "Pembayaran anda telah diterima. Simpan nombor pesanan ini untuk rujukan.")}</p>
-      <div className="mx-auto mt-10 max-w-md text-left">
-        <p className="text-center text-[11px] font-semibold uppercase tracking-[0.25em] text-brand-gold">{t("What happens next", "Langkah seterusnya")}</p>
-        <ol className="mt-5 space-y-4">
-          {next.map((step, i) => (
-            <li key={step} className="flex items-start gap-4">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-forest font-display text-sm text-brand-cream">{i + 1}</span>
-              <span className="type-body pt-0.5 text-sm leading-6">{step}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <Button asChild variant="gold" size="lg" className="mt-10"><Link to="/orders">{t("Track my order", "Jejak pesanan saya")} <ArrowRight /></Link></Button>
-    </div>
-  );
-}
+function OrderReturned({ orderNumber }: { orderNumber: string }) { const { t } = useLang(); return <div className="animate-fade-soft mt-14 border-y border-brand-gold/25 py-20 text-center"><p className="type-label text-xs font-semibold uppercase tracking-[0.3em] text-brand-gold">{t("Payment complete", "Pembayaran selesai")}</p><h2 className="type-heading mt-5 font-display text-3xl font-light">{orderNumber}</h2><p className="type-body mx-auto mt-4 max-w-md text-sm leading-7 text-muted-foreground">{t("Thank you — your payment has been received and your order is now awaiting our team's approval. Keep this number — you can follow every step on your orders page.", "Terima kasih — pembayaran anda telah diterima dan pesanan anda kini menunggu kelulusan pasukan kami. Simpan nombor ini — anda boleh mengikuti setiap langkah di halaman pesanan anda.")}</p><Button asChild variant="gold" size="lg" className="mt-7"><Link to="/orders">{t("Track my orders", "Jejak pesanan saya")} <ArrowRight /></Link></Button></div>; }
 
 /* ---------- Delivery details (collected at checkout) ---------- */
 

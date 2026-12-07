@@ -1,11 +1,5 @@
 # MAQAMY rebuild
 
-## More intuitive website
-- [x] Guests can add to cart; sign in only at checkout (cart moves into the account)
-- [x] Home: collections cards with "From" prices, How it works, Why MAQAMY
-- [x] Contact: "Chat" hint on the contact button; WhatsApp, email and social icons in the footer
-- [x] Gold cart badge on phones; "What happens next" after payment; order steps shown from the start
-
 ## Niizam & Zahraa
 - [x] Customer-facing names Niizam (was Noor) and Zahraa (was Janna) with new bilingual copy; internal codes unchanged
 - [x] Collections heading "Order and radiance"; site background #F4F0EB
