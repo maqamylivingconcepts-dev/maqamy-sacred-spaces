@@ -8,6 +8,9 @@ import { useState } from "react";
  */
 
 const C = 200;
+/** Tourbillon aperture: outer radius and centre (y) on the dial. */
+const TB_R = 47;
+const TB_Y = C + 68;
 const rad = (deg: number) => (deg * Math.PI) / 180;
 const pt = (cx: number, cy: number, r: number, deg: number) => [cx + r * Math.sin(rad(deg)), cy - r * Math.cos(rad(deg))] as const;
 
@@ -243,7 +246,7 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
           MAQAMY<tspan fontSize="4.5" letterSpacing="0.3" dy="-7.5" fontFamily="Georgia, serif">TM</tspan>
         </text>
         {/* Centred between the tourbillon and the minute track */}
-        <text x={C} y={C + 113} textAnchor="middle" fontSize="5" letterSpacing="2" fill="#3a2c10">MADE IN MALAYSIA</text>
+        <text x={C} y={C + 123} textAnchor="middle" fontSize="4.6" letterSpacing="2" fill="#3a2c10">MADE IN MALAYSIA</text>
 
         {/* Sub-dial 9: Makkah time */}
         <SubDial cx={C - 64} cy={C} label="MAKKAH">
@@ -264,12 +267,15 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
         </SubDial>
 
         {/* Aperture at 6: a one-minute tourbillon; its cage pointer shows the seconds. */}
-        <Tourbillon cx={C} cy={C + 64} startSec={my.s + my.ms / 1000} />
+        {/* Drawn at its own scale (nested viewport), enlarged to about a quarter of the watch. */}
+        <svg x={C - TB_R} y={TB_Y - TB_R} width={TB_R * 2} height={TB_R * 2} viewBox={`${C - 35} ${C + 29} 70 70`} overflow="visible">
+          <Tourbillon cx={C} cy={C + 64} startSec={my.s + my.ms / 1000} />
+          <GlassBubble cx={C} cy={C + 64} r={35} />
+          </svg>
 
         {/* Domed glass bubbles over the two sub-dials and the tourbillon */}
         <GlassBubble cx={C - 64} cy={C} r={34} />
         <GlassBubble cx={C + 64} cy={C} r={34} />
-        <GlassBubble cx={C} cy={C + 64} r={35} />
 
         {/* Main hands (Malaysia time) */}
         <SwordHand deg={hourDeg} length={84} width={11} tail={14} />
