@@ -123,6 +123,77 @@ function Tourbillon({ cx, cy, startSec }: { cx: number; cy: number; startSec: nu
   );
 }
 
+/** Small seeded random generator, so the stars sit in the same places on server and browser. */
+function seeded(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Stars scattered in the bezel ring: tiny dots that twinkle at random, a few with a sparkle. */
+const STARS = (() => {
+  const rnd = seeded(1447);
+  return Array.from({ length: 110 }, (_, i) => {
+    const a = rnd() * 360;
+    const r = 150.5 + rnd() * 19.5;
+    const [x, y] = pt(C, C, r, a);
+    const big = i % 13 === 0;
+    return {
+      x: +x.toFixed(2), y: +y.toFixed(2),
+      size: big ? 0.95 : 0.3 + rnd() * 0.5,
+      dur: +(2 + rnd() * 4).toFixed(2),
+      delay: +(-rnd() * 6).toFixed(2),
+      big,
+    };
+  });
+})();
+
+/**
+ * Night sky in the black bezel: a deep blue glow, faint haze and twinkling
+ * stars; the whole sky turns slowly, in a seamless loop.
+ */
+function NightSky() {
+  return (
+    <g pointerEvents="none">
+      <style>{`
+        @keyframes mw-twinkle { 0%, 100% { opacity: 0.15; } 50% { opacity: 1; } }
+        @keyframes mw-sky { to { transform: rotate(360deg); } }
+        .mw-star { animation: mw-twinkle var(--d) ease-in-out infinite; animation-delay: var(--w); }
+        .mw-sky { animation: mw-sky 240s linear infinite; transform-origin: ${C}px ${C}px; transform-box: view-box; }
+        @media (prefers-reduced-motion: reduce) { .mw-star, .mw-sky { animation: none; } }
+      `}</style>
+      <defs>
+        <radialGradient id="mw-night" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0.84" stopColor="#0d1a3a" stopOpacity="0.7" />
+          <stop offset="0.93" stopColor="#0a1430" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#05070f" stopOpacity="0.2" />
+        </radialGradient>
+        <filter id="mw-haze" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5" /></filter>
+        <mask id="mw-ring"><circle cx={C} cy={C} r="172" fill="#fff" /><circle cx={C} cy={C} r="148" fill="#000" /></mask>
+      </defs>
+      <g mask="url(#mw-ring)">
+        <circle cx={C} cy={C} r="172" fill="url(#mw-night)" />
+        <g className="mw-sky">
+          {/* Faint milky haze */}
+          <ellipse cx={C - 120} cy={C - 95} rx="40" ry="14" transform={`rotate(-38 ${C - 120} ${C - 95})`} fill="#6f86c9" opacity="0.18" filter="url(#mw-haze)" />
+          <ellipse cx={C + 125} cy={C + 90} rx="44" ry="13" transform={`rotate(-38 ${C + 125} ${C + 90})`} fill="#8b74c4" opacity="0.14" filter="url(#mw-haze)" />
+          {STARS.map((st, i) => (
+            <g key={i} className="mw-star" style={{ ["--d" as string]: `${st.dur}s`, ["--w" as string]: `${st.delay}s` }}>
+              <circle cx={st.x} cy={st.y} r={st.size} fill={i % 4 === 0 ? "#fde9b4" : "#ffffff"} />
+              {st.big ? (
+                <path d={`M${st.x - 3} ${st.y} H${st.x + 3} M${st.x} ${st.y - 3} V${st.y + 3}`} stroke="#ffffff" strokeWidth="0.35" strokeLinecap="round" opacity="0.85" />
+              ) : null}
+            </g>
+          ))}
+        </g>
+      </g>
+    </g>
+  );
+}
+
 /**
  * A raised, domed glass lens: soft shadow beneath, dark rim, a highlight on the
  * side facing the light (`lightDeg`, clockwise from 12 o'clock) and a bright
@@ -238,6 +309,7 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
 
         {/* Black bezel, engraved in gold */}
         <circle cx={C} cy={C} r="172" fill="url(#mw-bezel)" />
+        <NightSky />
         {Array.from({ length: 60 }, (_, i) => {
           const d = i * 6;
           if (i % 5 === 0) return null;
