@@ -123,16 +123,32 @@ function Tourbillon({ cx, cy, startSec }: { cx: number; cy: number; startSec: nu
   );
 }
 
-/** A raised, domed glass lens: soft shadow beneath, dark rim, top-left highlight and a bright lower caustic. */
-function GlassBubble({ cx, cy, r, shadow = "mw-lift" }: { cx: number; cy: number; r: number; shadow?: string }) {
-  const [ax, ay] = pt(cx, cy, r - 2.5, 112), [bx, by] = pt(cx, cy, r - 2.5, 218);
+/**
+ * A raised, domed glass lens: soft shadow beneath, dark rim, a highlight on the
+ * side facing the light (`lightDeg`, clockwise from 12 o'clock) and a bright
+ * caustic on the opposite side, so the reflection follows the seconds-hand light.
+ */
+function GlassBubble({ id, cx, cy, r, lightDeg = -36 }: { id: string; cx: number; cy: number; r: number; lightDeg?: number }) {
+  const L = lightDeg;
+  const [ax, ay] = pt(cx, cy, r - 2.5, L + 127), [bx, by] = pt(cx, cy, r - 2.5, L + 233);
+  const [hx, hy] = pt(cx, cy, r * 0.5, L);
+  const [sx, sy] = pt(cx, cy, r * 0.62, L + 62);
   return (
     <g pointerEvents="none">
-      <circle cx={cx} cy={cy} r={r} fill="none" stroke="#000000" strokeOpacity="0.01" strokeWidth="0.5" filter={`url(#${shadow})`} />
-      <circle cx={cx} cy={cy} r={r} fill="url(#mw-bubble)" />
+      <defs>
+        <radialGradient id={`${id}-g`} cx={0.5 + 0.15 * Math.sin(rad(L))} cy={0.5 - 0.2 * Math.cos(rad(L))} r="0.78">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.38" />
+          <stop offset="0.28" stopColor="#ffffff" stopOpacity="0.1" />
+          <stop offset="0.62" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset="0.9" stopColor="#000000" stopOpacity="0.12" />
+          <stop offset="1" stopColor="#000000" stopOpacity="0.32" />
+        </radialGradient>
+      </defs>
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="#000000" strokeOpacity="0.01" strokeWidth="0.5" filter={`url(#${id})`} />
+      <circle cx={cx} cy={cy} r={r} fill={`url(#${id}-g)`} />
       <circle cx={cx} cy={cy} r={r - 0.6} fill="none" stroke="#ffffff" strokeOpacity="0.45" strokeWidth="0.7" />
-      <ellipse cx={cx - r * 0.3} cy={cy - r * 0.42} rx={r * 0.42} ry={r * 0.2} transform={`rotate(-32 ${cx - r * 0.3} ${cy - r * 0.42})`} fill="url(#mw-bubble-spec)" opacity="0.75" />
-      <circle cx={cx + r * 0.38} cy={cy - r * 0.5} r={r * 0.05} fill="#ffffff" opacity="0.7" />
+      <ellipse cx={hx} cy={hy} rx={r * 0.42} ry={r * 0.2} transform={`rotate(${L} ${hx} ${hy})`} fill="url(#mw-bubble-spec)" opacity="0.75" />
+      <circle cx={sx} cy={sy} r={r * 0.05} fill="#ffffff" opacity="0.7" />
       <path d={`M${ax} ${ay} A${r - 2.5} ${r - 2.5} 0 0 1 ${bx} ${by}`} fill="none" stroke="#ffffff" strokeOpacity="0.5" strokeWidth="1.2" strokeLinecap="round" />
     </g>
   );
@@ -160,6 +176,8 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
     const a = rad(-deg);
     return [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)] as const;
   };
+  /** Direction from a point to the light, clockwise from 12 o'clock. */
+  const towards = (x: number, y: number) => (Math.atan2(light[0] - x, -(light[1] - y)) * 180) / Math.PI;
   const centreAway = [-Math.sin(sd) * 4.5, Math.cos(sd) * 4.5] as const;
   const shadows: { id: string; d: readonly [number, number]; blur: number }[] = [
     { id: "mw-sh-hour", d: local(centreAway, hourDeg), blur: 1.8 },
@@ -192,13 +210,6 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
           <filter id="mw-case" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="10" stdDeviation="9" floodColor="#000" floodOpacity="0.55" /></filter>
           <clipPath id="mw-dial-clip"><circle cx={C} cy={C} r="140" /></clipPath>
           {/* Glass: domed "bubble" lenses over the sub-dials, and the main crystal */}
-          <radialGradient id="mw-bubble" cx="0.36" cy="0.3" r="0.78">
-            <stop offset="0" stopColor="#ffffff" stopOpacity="0.38" />
-            <stop offset="0.28" stopColor="#ffffff" stopOpacity="0.1" />
-            <stop offset="0.62" stopColor="#ffffff" stopOpacity="0" />
-            <stop offset="0.9" stopColor="#000000" stopOpacity="0.12" />
-            <stop offset="1" stopColor="#000000" stopOpacity="0.32" />
-          </radialGradient>
           <linearGradient id="mw-bubble-spec" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#ffffff" stopOpacity="0.85" /><stop offset="1" stopColor="#ffffff" stopOpacity="0" />
           </linearGradient>
@@ -219,7 +230,6 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
           <radialGradient id="mw-light" cx="0.5" cy="0.5" r="0.5">
             <stop offset="0" stopColor="#fff8e1" stopOpacity="0.5" /><stop offset="1" stopColor="#fff8e1" stopOpacity="0" />
           </radialGradient>
-          <filter id="mw-lift" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2.2" floodColor="#3a2a08" floodOpacity="0.45" /></filter>
         </defs>
 
         {/* Case */}
@@ -311,12 +321,12 @@ export function MaqamyWatch({ now, hijriDay, label }: { now: Date; hijriDay: num
         {/* Drawn at its own scale (nested viewport), enlarged to about a quarter of the watch. */}
         <svg x={C - TB_R} y={TB_Y - TB_R} width={TB_R * 2} height={TB_R * 2} viewBox={`${C - 35} ${C + 29} 70 70`} overflow="visible">
           <Tourbillon cx={C} cy={C + 64} startSec={my.s + my.ms / 1000} />
-          <GlassBubble cx={C} cy={C + 64} r={35} shadow="mw-sh-tb" />
+          <GlassBubble id="mw-sh-tb" cx={C} cy={C + 64} r={35} lightDeg={towards(C, TB_Y)} />
           </svg>
 
         {/* Domed glass bubbles over the two sub-dials and the tourbillon */}
-        <GlassBubble cx={C - 64} cy={C} r={34} shadow="mw-sh-mk" />
-        <GlassBubble cx={C + 64} cy={C} r={34} shadow="mw-sh-hj" />
+        <GlassBubble id="mw-sh-mk" cx={C - 64} cy={C} r={34} lightDeg={towards(C - 64, C)} />
+        <GlassBubble id="mw-sh-hj" cx={C + 64} cy={C} r={34} lightDeg={towards(C + 64, C)} />
 
         {/* Main hands (Malaysia time) */}
         <SwordHand deg={hourDeg} length={84} width={11} tail={14} shadow="mw-sh-hour" />
