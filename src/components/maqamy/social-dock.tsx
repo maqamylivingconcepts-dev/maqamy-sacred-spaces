@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { AtSign, Clock, Compass, Facebook, Instagram, Smartphone, X, Youtube, type LucideIcon } from "lucide-react";
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 
 import { useLang } from "@/lib/i18n";
 import { QIBLAH_ENABLED } from "@/lib/waktu-solat";
@@ -28,6 +28,7 @@ export function SocialDock() {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const { t } = useLang();
+  const { pos, drag, dragHandlers, consumeDragClick, viewportHeight } = useDraggableDock(() => setOpen(false));
 
   useEffect(() => {
     if (!open) return;
@@ -51,8 +52,22 @@ export function SocialDock() {
     { to: "/qiblah", label: t("Qiblah", "Kiblat"), icon: Compass },
   ];
 
+  // Where the dock sits: default bottom-right, or wherever the visitor dragged it (snapped to a side).
+  const centerY = drag ? drag.y : pos?.cy;
+  const opensDown = centerY != null && centerY < viewportHeight / 2;
+  const placement: { className: string; style: React.CSSProperties } = centerY == null
+    ? { className: "flex-col bottom-5 right-5 sm:bottom-8 sm:right-8", style: {} }
+    : {
+        className: opensDown ? "flex-col-reverse" : "flex-col",
+        style: {
+          ...(opensDown ? { top: centerY - BUTTON / 2 } : { bottom: viewportHeight - centerY - BUTTON / 2 }),
+          ...(drag ? { left: drag.x - BUTTON / 2 } : pos!.side === "left" ? { left: EDGE } : { right: EDGE }),
+          transition: drag ? "none" : "left 0.25s ease, right 0.25s ease, top 0.25s ease, bottom 0.25s ease",
+        },
+      };
+
   return (
-    <div ref={root} className="fixed bottom-5 right-5 z-50 flex flex-col items-center gap-3 sm:bottom-8 sm:right-8">
+    <div ref={root} className={`fixed z-50 flex items-center gap-3 ${placement.className}`} style={placement.style}>
       <ul id="maqamy-social-links" aria-hidden={!open} className="flex flex-col items-center gap-3">
         {/* Prayer times and Qiblah (gold) sit on top, above the social links. */}
         {[...tools.map((tool) => ({ kind: "tool" as const, ...tool })), ...channels.map((c) => ({ kind: "link" as const, ...c }))].map((item, i, all) => {
@@ -92,11 +107,78 @@ export function SocialDock() {
         aria-expanded={open}
         aria-controls="maqamy-social-links"
         aria-label={open ? t("Close contact links", "Tutup pautan hubungan") : t("Contact MAQAMY", "Hubungi MAQAMY")}
-        onClick={() => setOpen((v) => !v)}
-        className="flex size-14 items-center justify-center rounded-full bg-brand-forest text-brand-gold-soft ring-1 ring-brand-gold/50 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.45)] hover:scale-105"
+        onClick={() => { if (consumeDragClick()) return; setOpen((v) => !v); }}
+        {...dragHandlers}
+        title={t("Tap to open · drag to move", "Ketik untuk buka · seret untuk alih")}
+        className="flex size-14 touch-none select-none items-center justify-center rounded-full bg-brand-forest text-brand-gold-soft ring-1 ring-brand-gold/50 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.45)] hover:scale-105"
       >
         <span className={`transition-transform duration-300 ${open ? "rotate-90" : ""}`}>{open ? <X className="size-6" /> : <Smartphone className="size-6" />}</span>
       </button>
     </div>
   );
+}
+
+/* ---------- Draggable dock ---------- */
+
+const BUTTON = 56; // main button size (px)
+const EDGE = 20; // gap from the screen edge once snapped (px)
+const POS_KEY = "maqamy-dock-pos";
+type DockPos = { side: "left" | "right"; cy: number };
+
+/**
+ * Lets the visitor drag the contact button up/down and to either side; on
+ * release it snaps to the nearest edge and the position is remembered on this
+ * device. A tap (no real movement) still opens the menu.
+ */
+function useDraggableDock(onDragStart: () => void) {
+  const [pos, setPos] = useState<DockPos | null>(null);
+  const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
+  const [viewportHeight, setViewportHeight] = useState(800);
+  const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  const moved = useRef(false);
+  const suppressClick = useRef(false);
+
+  const clampY = useCallback((y: number, vh: number) => Math.min(Math.max(y, EDGE + BUTTON / 2 + 8), vh - EDGE - BUTTON / 2 - 8), []);
+
+  useEffect(() => {
+    const update = () => setViewportHeight(window.innerHeight);
+    update();
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(POS_KEY) ?? "null") as DockPos | null;
+      if (saved && (saved.side === "left" || saved.side === "right") && typeof saved.cy === "number") setPos({ side: saved.side, cy: clampY(saved.cy, window.innerHeight) });
+    } catch { /* ignore */ }
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [clampY]);
+
+  const dragHandlers = {
+    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
+      start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      moved.current = false;
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (!start.current || start.current.id !== e.pointerId) return;
+      if (!moved.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) < 8) return;
+      if (!moved.current) { moved.current = true; onDragStart(); }
+      setDrag({ x: e.clientX, y: clampY(e.clientY, window.innerHeight) });
+    },
+    onPointerUp: (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (!start.current) return;
+      if (moved.current) {
+        const next: DockPos = { side: e.clientX < window.innerWidth / 2 ? "left" : "right", cy: clampY(e.clientY, window.innerHeight) };
+        setPos(next);
+        try { window.localStorage.setItem(POS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+        suppressClick.current = true;
+      }
+      setDrag(null);
+      start.current = null;
+    },
+    onPointerCancel: () => { setDrag(null); start.current = null; },
+  };
+
+  /** True (once) right after a drag, so the release doesn't also toggle the menu. */
+  const consumeDragClick = () => { const was = suppressClick.current; suppressClick.current = false; return was; };
+
+  return { pos, drag, dragHandlers, consumeDragClick, viewportHeight };
 }
