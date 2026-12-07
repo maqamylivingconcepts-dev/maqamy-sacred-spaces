@@ -203,9 +203,9 @@ const CLOUDS = (() => {
   return Array.from({ length: 7 }, () => ({ a: rnd() * 360, r: 155 + rnd() * 9, w: 9 + rnd() * 7 }));
 })();
 
-/** Moon at about 10:30 on the bezel, lit to the real phase from the Hijri day. */
-function Moon({ day, opacity }: { day: number; opacity: number }) {
-  const [x, y] = pt(C, C, 160, 315);
+/** Moon on the bezel at `deg` (it travels with the hour hand), lit to the real phase from the Hijri day. */
+function Moon({ day, opacity, deg }: { day: number; opacity: number; deg: number }) {
+  const [x, y] = pt(C, C, 160, deg);
   const r = 7.5;
   const { lit, waxing } = moonPhase(day);
   const rx = r * Math.abs(1 - 2 * lit);
@@ -228,8 +228,9 @@ function Moon({ day, opacity }: { day: number; opacity: number }) {
  * moon, dawn, a clear day with the sun and drifting clouds, a warm afternoon,
  * sunset and dusk. The stars and clouds turn slowly, in a seamless loop.
  */
-function Sky({ sky, hijriDay }: { sky: SkyState; hijriDay: number | null }) {
-  const [sx, sy] = pt(C, C, 160, 45);
+function Sky({ sky, hijriDay, hourDeg }: { sky: SkyState; hijriDay: number | null; hourDeg: number }) {
+  // The sun (by day) and moon (by night) ride the bezel in line with the hour hand.
+  const [sx, sy] = pt(C, C, 160, hourDeg);
   return (
     <g pointerEvents="none">
       <style>{`
@@ -260,7 +261,7 @@ function Sky({ sky, hijriDay }: { sky: SkyState; hijriDay: number | null }) {
             <circle cx={sx} cy={sy} r="5.5" fill="#fff6d8" />
           </g>
         ) : null}
-        {sky.moon > 0.01 && hijriDay ? <Moon day={hijriDay} opacity={sky.moon} /> : null}
+        {sky.moon > 0.01 && hijriDay ? <Moon day={hijriDay} opacity={sky.moon} deg={hourDeg} /> : null}
         <g className="mw-sky">
           {sky.haze > 0.005 ? (
             <g opacity={sky.haze / 0.18}>
@@ -434,7 +435,7 @@ export function MaqamyWatch({ now, hijriDay, label, skyTimes }: { now: Date; hij
 
         {/* Black bezel, engraved in gold */}
         <circle cx={C} cy={C} r="172" fill="url(#mw-bezel)" />
-        <Sky sky={sky} hijriDay={moonDay ?? hijriDay} />
+        <Sky sky={sky} hijriDay={moonDay ?? hijriDay} hourDeg={hourDeg} />
         {Array.from({ length: 60 }, (_, i) => {
           const d = i * 6;
           if (i % 5 === 0) return null;
