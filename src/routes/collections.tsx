@@ -2,10 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 
+import { ProductGallery } from "@/components/maqamy/product-gallery";
 import { SiteFooter, SiteHeader } from "@/components/maqamy/site-chrome";
 import { Button } from "@/components/ui/button";
 import { collectionDisplayName, collections, formatRM, type ProductCollection } from "@/lib/maqamy-products";
 import { useSiteAsset } from "@/lib/site-assets";
+import { productPhotos } from "@/lib/product-gallery";
 import { useCart } from "@/lib/use-cart";
 import { useProducts, type CatalogueProduct } from "@/lib/use-products";
 import { msCollections, trWord, useLang } from "@/lib/i18n";
@@ -161,6 +163,7 @@ function ProductDetail({ item, signedIn, onAdd, onBack }: {
   onBack: () => void;
 }) {
   const { t, lang } = useLang();
+  const photos = productPhotos(item.image, item.product?.id);
   const collection = item.collectionData;
   const ms = collection ? (lang === "ms" ? msCollections[collection.name] : undefined) : undefined;
   const includes = item.product?.specifications?.length
@@ -176,8 +179,8 @@ function ProductDetail({ item, signedIn, onAdd, onBack }: {
 
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
           <figure className="maqamy-product-image min-w-0 self-start bg-brand-mist p-4 sm:p-8">
-            {item.image ? (
-              <img src={item.image} alt={item.imageAlt} className="mx-auto block h-auto w-full object-contain" />
+            {photos.length ? (
+              <ProductGallery photos={photos} alt={item.imageAlt} />
             ) : (
               <span className="type-body grid aspect-square place-items-center font-display text-4xl italic text-brand-forest/20">{item.label}</span>
             )}
