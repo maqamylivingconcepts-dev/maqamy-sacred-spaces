@@ -15,6 +15,9 @@ import { msCollections, trWord, useLang } from "@/lib/i18n";
 /** Product "Details" and "The collection" lists are hidden until final specs are ready; set to true to show them again. */
 const SHOW_PRODUCT_DETAILS = false;
 
+/** The six sold-out Niizam and Zahraa launch editions are hidden; set to true to show them again. */
+const SHOW_LAUNCH_EDITIONS = false;
+
 export const Route = createFileRoute("/collections")({
   head: () => ({ meta: [
     { title: "Niizam & Zahraa Collections — MAQAMY" },
@@ -91,7 +94,7 @@ function CollectionsPage() {
       product,
     }));
 
-  const all = [...items, ...extras];
+  const all = SHOW_LAUNCH_EDITIONS ? [...items, ...extras] : extras;
   const selected = all.find((item) => item.key === selectedKey) ?? null;
 
   return (
